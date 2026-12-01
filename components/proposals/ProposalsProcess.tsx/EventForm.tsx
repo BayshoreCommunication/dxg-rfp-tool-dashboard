@@ -4,7 +4,7 @@ import GlobalDateInput from "@/components/shared/GlobalDateInput";
 import GlobalSelect from "@/components/shared/GlobalSelect";
 import { useCallback, useId, useRef } from "react";
 import type { EventData, ProposalSettings } from "../AddNewProposal";
-import { InfoTooltip, PillCheckbox, RadioIndicator, toggleItem, useClickOutside } from "./shared";
+import { InfoTooltip, PillCheckbox, RadioIndicator, toggleItem, useClickOutside, RequiredMark } from "./shared";
 import { ArrowRight, Sparkles } from "lucide-react";
 import {
   audienceOptions,
@@ -161,8 +161,8 @@ const EventForm = ({
             <div className={`grid grid-cols-1 gap-5 ${mode === "advanced" ? "lg:grid-cols-2" : ""}`}>
               <div data-assistant-field-key="/content/event/name">
                 <div className={labelClass}>
-                  <label htmlFor={fid("name")} className="flex items-center gap-[inherit]">
-                  Event Name <span className="text-danger-strong">*</span></label>
+                  <label htmlFor={fid("name")} className="min-w-0">
+                  Event Name<RequiredMark /></label>
                   <InfoTooltip text={eventOverviewFieldHelper("/content/event/name")} />
                 </div>
                 <input id={fid("name")} aria-required="true" aria-invalid={showErrors && !data.eventName.trim() ? true : undefined} aria-describedby={showErrors && !data.eventName.trim() ? fid("name-error") : undefined}
@@ -201,8 +201,8 @@ const EventForm = ({
 
             {mode === "advanced" && <div data-assistant-field-key="/content/event/objectives">
               <div className={labelClass}>
-                  <label htmlFor={fid("objectives")} className="flex items-center gap-[inherit]">
-                Event summary / Narrative <span className="text-danger-strong">*</span></label>
+                  <label htmlFor={fid("objectives")} className="min-w-0">
+                Event summary / Narrative<RequiredMark /></label>
                   <InfoTooltip text={eventOverviewFieldHelper("/content/event/objectives")} />
                 </div>
               <p className="mb-1.5 text-[13px] leading-5 text-body normal-case">
@@ -225,8 +225,8 @@ const EventForm = ({
             <div className={`grid grid-cols-1 gap-4 ${mode === "advanced" ? "sm:grid-cols-2" : ""}`}>
               <div data-assistant-field-key="/content/event/type">
                 <div className={labelClass}>
-                  <label id={fid("type-label")} className="flex items-center gap-[inherit]">
-                  Event Type <span className="text-danger-strong">*</span></label>
+                  <label id={fid("type-label")} className="min-w-0">
+                  Event Type<RequiredMark /></label>
                   <InfoTooltip text={eventOverviewFieldHelper("/content/event/type")} />
                 </div>
                 <div ref={typeRef}>
@@ -332,7 +332,7 @@ const EventForm = ({
             {/* Event Format */}
             <div data-assistant-field-key="/content/event/format">
               <p id={fid("format-label")} className={labelClass}>
-                Event Format <span className="text-danger-strong">*</span>
+                <span className="min-w-0">Event Format<RequiredMark /></span>
                 <InfoTooltip text={eventOverviewFieldHelper("/content/event/format")} />
               </p>
               <p className="mb-2 text-xs text-body normal-case">
@@ -369,7 +369,7 @@ const EventForm = ({
             {/* Primary Audience */}
             {mode === "advanced" && <div data-assistant-field-key="/content/event/primaryAudiences/*">
               <p id={fid("audience-label")} className={labelClass}>
-                Primary Audience <span className="text-danger-strong">*</span>
+                <span className="min-w-0">Primary Audience<RequiredMark /></span>
                 <InfoTooltip text={eventOverviewFieldHelper("/content/event/primaryAudiences/*")} />
               </p>
               <p className="mb-2 text-xs text-body normal-case">
@@ -419,8 +419,8 @@ const EventForm = ({
             {/* Start Date */}
             <div data-assistant-field-key="/content/event/startDate">
               <div className={labelClass}>
-                  <label htmlFor="startDate" className="flex items-center gap-[inherit]">
-                Start Date <span className="text-danger-strong">*</span></label>
+                  <label htmlFor="startDate" className="min-w-0">
+                Start Date<RequiredMark /></label>
                   <InfoTooltip text={eventOverviewFieldHelper("/content/event/startDate")} />
                 </div>
               <GlobalDateInput
@@ -453,8 +453,8 @@ const EventForm = ({
             {/* End Date */}
             <div data-assistant-field-key="/content/event/endDate">
               <div className={labelClass}>
-                  <label htmlFor="endDate" className="flex items-center gap-[inherit]">
-                End Date <span className="text-danger-strong">*</span></label>
+                  <label htmlFor="endDate" className="min-w-0">
+                End Date<RequiredMark /></label>
                   <InfoTooltip text={eventOverviewFieldHelper("/content/event/endDate")} />
                 </div>
               <GlobalDateInput
@@ -491,8 +491,8 @@ const EventForm = ({
             {/* Total Attendance */}
             <div data-assistant-field-key="/content/event/attendeeCount">
               <div className={labelClass}>
-                  <label htmlFor={fid("attendees")} className="flex items-center gap-[inherit]">
-                Total Attendance <span className="text-danger-strong">*</span></label>
+                  <label htmlFor={fid("attendees")} className="min-w-0">
+                Total Attendance<RequiredMark /></label>
                   <InfoTooltip text={eventOverviewFieldHelper("/content/event/attendeeCount")} />
                 </div>
               <input id={fid("attendees")} aria-required="true" aria-invalid={showErrors && !data.attendees.trim() ? true : undefined} aria-describedby={showErrors && !data.attendees.trim() ? fid("attendees-error") : undefined}

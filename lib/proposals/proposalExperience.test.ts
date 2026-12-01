@@ -245,4 +245,47 @@ describe("proposal experience helpers", () => {
     expect(adjacentApplicableStep("advanced", "Hybrid", 10, 1)).toBe(10);
     expect(adjacentApplicableStep("advanced", "Hybrid", 1, -1)).toBe(1);
   });
+
+  test("keeps the proposal due date between today and the event start date", () => {
+    const today = new Date(2027, 0, 10);
+    const timeline = {
+      vendorQuestionsDueDate: "",
+      responseToVendorQuestionsDate: "",
+      proposalSubmissionDueDate: "2027-02-20",
+      shortlistNotificationDate: "",
+      vendorPresentationOpportunity: "NO",
+      vendorPresentationDate: "",
+      vendorSelectionDate: "",
+      decisionDate: "",
+    };
+    expect(procurementTimelineDateBounds(timeline, "proposalSubmissionDueDate", "2027-02-14", today)).toEqual({
+      minDate: new Date(2027, 0, 10),
+      maxDate: new Date(2027, 1, 14),
+    });
+    expect(procurementTimelineIssues(timeline, "2027-02-14", today)).toContainEqual({
+      field: "proposalSubmissionDueDate",
+      message: "Proposal submission must be on or before the event start date (Feb 14, 2027).",
+    });
+    expect(procurementTimelineIssues({ ...timeline, proposalSubmissionDueDate: "2027-01-09" }, "2027-02-14", today))
+      .toContainEqual({ field: "proposalSubmissionDueDate", message: "Proposal submission cannot be in the past." });
+    expect(procurementTimelineIssues({ ...timeline, proposalSubmissionDueDate: "2027-02-14" }, "2027-02-14", today))
+      .toEqual([]);
+  });
+});
+
+describe("proposal due date already in the past", () => {
+  const today = new Date(2026, 11, 1);
+  const past = { proposalSubmissionDueDate: "2026-10-01" } as Parameters<typeof procurementTimelineIssues>[0];
+  it("stays allowed while it is the saved value, so older proposals can still be edited", () => {
+    expect(procurementTimelineIssues(past, "2027-02-14", today, "2026-10-01")
+      .filter((issue) => issue.field === "proposalSubmissionDueDate")).toEqual([]);
+  });
+  it("is flagged once the planner changes it to another past date", () => {
+    expect(procurementTimelineIssues(past, "2027-02-14", today, "2026-09-01")
+      .some((issue) => issue.message === "Proposal submission cannot be in the past.")).toBe(true);
+  });
+  it("is flagged on a new proposal with no saved value", () => {
+    expect(procurementTimelineIssues(past, "2027-02-14", today)
+      .some((issue) => issue.message === "Proposal submission cannot be in the past.")).toBe(true);
+  });
 });

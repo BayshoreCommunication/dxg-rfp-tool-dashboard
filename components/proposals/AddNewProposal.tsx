@@ -30,6 +30,7 @@ import ProposalWorkflowShell from "./ProposalWorkflowShell";
 import ProposalContextPanel from "./ProposalContextPanel";
 import ProposalDraftPanel from "./ProposalDraftPanel";
 import ProposalValidationSummary from "./ProposalValidationSummary";
+import { focusInvalidField } from "@/lib/proposals/focusInvalidField";
 import ProposalExperienceBar from "./ProposalExperienceBar";
 import ProposalFinalReview, { type ProposalAuditEntry } from "./ProposalFinalReview";
 import { CAMERA_PLAN_SPECIFIC, cameraPlanTotal } from "./cameraPlan";
@@ -1391,6 +1392,9 @@ const AddNewProposal = ({
   const [isExtracting, setIsExtracting] = useState(false);
   const [loadingExisting, setLoadingExisting] = useState(isEditMode);
   const [showErrors, setShowErrors] = useState(false);
+  const editorFormRef = useRef<HTMLDivElement>(null);
+  // The proposal due date as last loaded from the server (see procurementTimelineIssues).
+  const [savedDueDate, setSavedDueDate] = useState<string | undefined>(undefined);
   const [rooms, setRooms] = useState<RoomByRoomData[]>([defaultRoom()]);
   const [createdProposal, setCreatedProposal] = useState<{
     id: string;
@@ -1553,6 +1557,7 @@ const AddNewProposal = ({
         result.data as EditableProposalApiResponse,
       );
       setProposalData(mapped);
+      setSavedDueDate(mapped.budget.proposalSubmissionDueDate);
       setProposalSettings((prev) => ({
         ...prev,
         branding: {
@@ -1776,6 +1781,8 @@ const AddNewProposal = ({
     const timelineIssues = procurementTimelineIssues(
       proposalData.budget,
       toIsoDate(proposalData.event.startDate),
+      new Date(),
+      savedDueDate,
     ).map((issue) => issue.message);
     return [
       !estimatedAvBudget.trim() ? "Estimated AV budget range" : "",
@@ -2231,6 +2238,20 @@ const AddNewProposal = ({
     return () => window.removeEventListener("beforeunload", warnIfUnsaved);
   }, [autosaveEligible, hasUnsavedChanges]);
 
+  // A failed Continue (or a summary item) asks for the first missing field.
+  // The request is served after the render that turns the step's error
+  // markers on, so the DOM already shows which fields are invalid.
+  const [invalidFieldFocus, setInvalidFieldFocus] = useState<{ issue?: string; token: number } | null>(null);
+  const requestInvalidFieldFocus = (issue?: string) =>
+    setInvalidFieldFocus({ issue, token: Date.now() + Math.random() });
+  useEffect(() => {
+    if (!invalidFieldFocus) return;
+    const frame = window.requestAnimationFrame(() => {
+      focusInvalidField(editorFormRef.current, invalidFieldFocus.issue);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [invalidFieldFocus]);
+
   const handleSubmit = async (
     statusOverride?: "unsubmitted" | "submitted",
     asDraft = false,
@@ -2241,6 +2262,7 @@ const AddNewProposal = ({
       setShowErrors(true);
       if (!isContactStepValid()) {
         toast.error("Please complete all required contact fields.");
+        requestInvalidFieldFocus();
         return;
       }
     }
@@ -2429,11 +2451,13 @@ const AddNewProposal = ({
     setShowErrors(true);
 
     if (proposalProcessStep === 1 && !isEventStepValid()) {
+      requestInvalidFieldFocus();
       return;
     }
     if (proposalProcessStep === 2 && !isVenueScheduleStepValid()) {
       const firstIssue = venueScheduleStepIssues()[0];
       if (firstIssue) toast.error(`Venue and schedule need attention: ${firstIssue}`);
+      requestInvalidFieldFocus();
       return;
     }
     if (proposalProcessStep === 3 && !isRoomAndProductionStepValid()) {
@@ -2442,12 +2466,15 @@ const AddNewProposal = ({
     }
     // Steps 4 (Hybrid & Virtual), 5 (Content & Creative), 6 (Video Recording) - no required validation
     if (proposalProcessStep === 7 && !isVenueStepValid()) {
+      requestInvalidFieldFocus();
       return;
     }
     if (proposalProcessStep === 8 && !isBudgetStepValid()) {
+      requestInvalidFieldFocus();
       return;
     }
     if (proposalProcessStep === 9 && !isUploadsStepValid()) {
+      requestInvalidFieldFocus();
       return;
     }
 
@@ -2603,6 +2630,7 @@ const AddNewProposal = ({
       result.data as EditableProposalApiResponse,
     );
     setProposalData(mapped);
+    setSavedDueDate(mapped.budget.proposalSubmissionDueDate);
     setRooms(mapped.roomByRoom.map((room) => ({ ...defaultRoom(), ...room })));
   };
 
@@ -2748,6 +2776,7 @@ const AddNewProposal = ({
             {/* Form area */}
             <div
               data-testid="proposal-editor-form"
+              ref={editorFormRef}
               className="proposal-editor-surface min-w-0 flex-1 overflow-hidden rounded-2xl border border-[#e2e8ec] bg-white shadow-[0_10px_35px_rgba(15,42,67,0.06)]"
               data-assistant-current-section="true"
               data-assistant-section-id={
@@ -2770,7 +2799,10 @@ const AddNewProposal = ({
             {isEditMode && proposalId && process.env.NEXT_PUBLIC_PROPOSAL_WORKFLOW_ENABLED !== "true" && process.env.NEXT_PUBLIC_PROPOSAL_DRAFT_ENABLED === "true" && <ProposalDraftPanel proposalId={proposalId} />}
             <div id="manual-proposal-details" />
             {currentValidationSummary && (
-              <ProposalValidationSummary {...currentValidationSummary} />
+              <ProposalValidationSummary
+                {...currentValidationSummary}
+                onIssueClick={proposalProcessStep === 3 ? undefined : (issue) => requestInvalidFieldFocus(issue)}
+              />
             )}
             {proposalProcessStep === 1 && (
               <EventForm
@@ -2905,6 +2937,7 @@ const AddNewProposal = ({
             {proposalProcessStep === 8 && (
               <BudgetProposalPreferences
                 data={proposalData.budget}
+                savedDueDate={savedDueDate}
                 onChange={(updates) => updateProposalSection("budget", updates)}
                 onContinue={continueHandler}
                 onBack={backHandler}

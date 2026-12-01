@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, PlusCircle, X } from "lu
 import { useState, type ReactNode, useId } from "react";
 import GlobalSelect from "@/components/shared/GlobalSelect";
 import type { AdditionalContact, ContactData, ProposalSettings } from "../AddNewProposal";
-import { InfoTooltip } from "./shared";
+import { InfoTooltip, RequiredMark } from "./shared";
 import type { ProposalExperienceMode } from "@/lib/proposals/proposalExperience";
 
 /* ─── Style constants ─── */
@@ -316,8 +316,8 @@ const ContactInfo = ({
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <div className={labelClass}>
-            <label htmlFor="contactFirstName" className="flex items-center gap-[inherit]">
-              First Name <span className="text-danger-strong">*</span></label>
+            <label htmlFor="contactFirstName" className="min-w-0">
+              First Name<RequiredMark /></label>
             <InfoTooltip text="Your legal first name as it appears on correspondence. Shown on the proposal cover page and all vendor portal communications." />
           </div>
             <input
@@ -334,8 +334,8 @@ const ContactInfo = ({
           </div>
           <div>
             <div className={labelClass}>
-            <label htmlFor="contactLastName" className="flex items-center gap-[inherit]">
-              Last Name <span className="text-danger-strong">*</span></label>
+            <label htmlFor="contactLastName" className="min-w-0">
+              Last Name<RequiredMark /></label>
             <InfoTooltip text="Your legal last name for correspondence and proposal documentation." />
           </div>
             <input
@@ -356,8 +356,8 @@ const ContactInfo = ({
         <div className={`mb-6 grid grid-cols-1 gap-4 ${mode === "advanced" ? "sm:grid-cols-2" : ""}`}>
           {mode === "advanced" && <div>
             <div className={labelClass}>
-            <label htmlFor="contactTitle" className="flex items-center gap-[inherit]">
-              Job Title <span className="text-danger-strong">*</span></label>
+            <label htmlFor="contactTitle" className="min-w-0">
+              Job Title<RequiredMark /></label>
             <InfoTooltip text="Your professional title as it should appear on the proposal. Appears in the Primary Contact box on the cover page alongside your organization." />
           </div>
             <input
@@ -374,8 +374,8 @@ const ContactInfo = ({
           </div>}
           <div>
             <div className={labelClass}>
-            <label htmlFor="contactOrganization" className="flex items-center gap-[inherit]">
-              Organization (Display Name) <span className="text-danger-strong">*</span></label>
+            <label htmlFor="contactOrganization" className="min-w-0">
+              Organization (Display Name)<RequiredMark /></label>
             <InfoTooltip text="Your organization's common display name for the contact box — e.g. 'Apex Dynamics'. For the full legal name used in document headers, see below." />
           </div>
             <input
@@ -395,8 +395,8 @@ const ContactInfo = ({
         {/* Field 3 — Email */}
         <div className="mb-6">
           <div className={labelClass}>
-            <label htmlFor="contactEmail" className="flex items-center gap-[inherit]">
-            Email Address <span className="text-danger-strong">*</span></label>
+            <label htmlFor="contactEmail" className="min-w-0">
+            Email Address<RequiredMark /></label>
             <InfoTooltip text="All vendor questions, proposal notifications, and portal activity alerts will be sent here. Use your professional work email — not a personal address or unmonitored shared mailbox." />
           </div>
           <input
@@ -434,8 +434,8 @@ const ContactInfo = ({
         {/* Field 4 — Phone */}
         <div className="mb-6">
           <div className={labelClass}>
-            <label htmlFor="contactPhone" className="flex items-center gap-[inherit]">
-            Phone Number <span className="text-danger-strong">*</span></label>
+            <label htmlFor="contactPhone" className="min-w-0">
+            Phone Number<RequiredMark /></label>
             <InfoTooltip text="Best number to reach you for vendor questions, production calls, and urgent communications. Mobile numbers are preferred for event professionals who are often on-site." />
           </div>
           <div className="flex gap-3">
@@ -482,8 +482,8 @@ const ContactInfo = ({
         {/* Field 5 — Legal Name */}
         <div className="mb-6">
           <div className={labelClass}>
-            <label htmlFor="organizationLegalName" className="flex items-center gap-[inherit]">
-            Organization / Company Legal Name <span className="text-danger-strong">*</span></label>
+            <label htmlFor="organizationLegalName" className="min-w-0">
+            Organization / Company Legal Name<RequiredMark /></label>
             <InfoTooltip text="Full legal name of your organization as it should appear on all official documents including vendor contracts, NDAs, and the proposal header. May differ from the display name — e.g. 'Apex Dynamics Corporation' vs 'Apex Dynamics'." />
           </div>
           <input

@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useId } from "react";
-import { InfoTooltip } from "./shared";
+import { InfoTooltip, RequiredMark } from "./shared";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { STANDALONE_VIDEO_RECORDING_STEP_ENABLED } from "@/lib/proposals/proposalExperience";
 
@@ -230,9 +230,8 @@ const ContentCreativeStep = ({
         {/* Field 1 — Gateway */}
         <div>
           <div className={labelClass}>
-          <span id="content-creative-services-needed-label" className="flex items-center gap-[inherit]">
-          Content / Creative Services Needed?{" "}
-          <span className="text-danger-strong">*</span></span>
+          <span id="content-creative-services-needed-label" className="min-w-0">
+          Content / Creative Services Needed?<RequiredMark /></span>
           <InfoTooltip text="Do you need the AV vendor to provide any content design or creative production services beyond live show technical execution? This includes designing slide templates, producing opener videos, building lower-third graphics, or creating sizzle reels. Select No if you have a separate creative agency handling all content and the AV vendor will only execute the live show." />
           </div>
           <div role="group" aria-labelledby="content-creative-services-needed-label" className="grid grid-cols-2 gap-4 mt-2">

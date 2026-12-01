@@ -3,7 +3,7 @@ import { renderToString } from "react-dom/server";
 import { formatAppDate } from "@/lib/dateFormat";
 import { AUTO_EXTRACT_RETRY_DELAY_MS, autoExtractKey } from "./useConversation";
 import AssistantWorkspacePage, { displayQuestionPrompt, fieldAnswerFromInstruction, isBeforeLocalToday, isSkipQuestionInstruction, maximumDateForQuestion, mentionedFieldAnswers, minimumDateForQuestion, naturalDateToIso, naturalTimeTo24Hour, PROPOSAL_MESSAGE_MAX_CHARACTERS, proposalWorkspaceActionFromInstruction, questionAnswerHint, questionFieldContract, sourceIdsForFailedExtraction, speechTranscriptFromSegments, visibleRunMessages } from "./AssistantWorkspacePage";
-import { closeConversationSegmentAction, createProposalNotesAction, getConversationAction, patchConversationQuestionAction, postConversationMessageAction } from "@/app/actions/conversation";
+import { closeConversationSegmentAction, createProposalNotesAction, getConversationAction, patchConversationQuestionAction, postConversationMessageAction, searchUsCitiesAction } from "@/app/actions/conversation";
 import { getLatestProposalContextAction, getProposalContextAction } from "@/app/actions/proposalContext";
 import { getProposalDraftAction } from "@/app/actions/proposalDraft";
 import { generateGuidanceAction, getLatestGuidanceAction } from "@/app/actions/guidance";
@@ -31,6 +31,7 @@ jest.mock("@/app/actions/conversation", () => ({
   patchConversationQuestionAction: jest.fn(),
   createProposalNotesAction: jest.fn(),
   closeConversationSegmentAction: jest.fn(),
+  searchUsCitiesAction: jest.fn().mockResolvedValue({ success: true, correlationId: "c", data: { suggestions: [], states: [] } }),
 }));
 
 jest.mock("@/app/actions/durableJobs", () => ({
@@ -155,7 +156,7 @@ const guidedQuestion = (
   prompt: string,
   path: string | string[],
   impact: "schedule" | "cost" | "production" | "scope",
-  control: { answerType?: "date" | "time" | "date_time" | "choice" | "number" | "text"; options?: string[]; status?: "open" | "answered"; answeredMessageId?: string; suggestedAnswer?: string; reviewAnswer?: string } = {},
+  control: { answerType?: "date" | "time" | "date_time" | "choice" | "number" | "text" | "us_location"; options?: string[]; status?: "open" | "answered"; answeredMessageId?: string; suggestedAnswer?: string; reviewAnswer?: string } = {},
 ) => ({
   id,
   code: `MISSING_FIELD:${path}`,
@@ -4329,5 +4330,117 @@ describe("AssistantWorkspacePage", () => {
     await screen.findByText("Here is your draft.");
     await waitFor(() => expect(mockedGetDraft).toHaveBeenCalled());
     expect(screen.queryByText(STALE_HINT)).not.toBeInTheDocument();
+  });
+  describe("venue location question", () => {
+    const LOCATION_PATHS = ["/content/venueSchedule/venueCity", "/content/venueSchedule/venueState"];
+    const locationQuestion = (control: Parameters<typeof guidedQuestion>[4] = {}) => guidedQuestion(
+      "q-location",
+      "Where will the event be held? Choose the city and state.",
+      LOCATION_PATHS,
+      "production",
+      { answerType: "us_location", ...control },
+    );
+    const mockedSearch = searchUsCitiesAction as jest.MockedFunction<typeof searchUsCitiesAction>;
+
+    beforeEach(() => {
+      mockedSearch.mockResolvedValue({ success: true, correlationId: "c", data: { suggestions: [], states: ["TX"] } });
+    });
+
+    test("submits { city, state } and shows the backend's 422 message on the card", async () => {
+      mockedGetConversation.mockResolvedValue(conversationWithGuidedQuestions([locationQuestion()]));
+      mockedPatchQuestion.mockResolvedValue({
+        success: false,
+        code: "INVALID_QUESTION_ANSWER",
+        message: "Austin is not a city in Texas. Check the spelling or choose another state.",
+        correlationId: "c",
+      });
+      render(<AssistantWorkspacePage initialProposalId={PROPOSAL_ID} />);
+      const city = await screen.findByRole("combobox", { name: "City" });
+      expect(screen.getByRole("button", { name: "Answer" })).toBeDisabled();
+      fireEvent.change(city, { target: { value: "Austin" } });
+      await waitFor(() => expect((screen.getByRole("combobox", { name: "State" }) as HTMLSelectElement).value).toBe("TX"));
+      fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+      await waitFor(() => expect(mockedPatchQuestion).toHaveBeenCalledWith(
+        PROPOSAL_ID,
+        "q-location",
+        { status: "answered", answer: { city: "Austin", state: "TX" } },
+      ));
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Austin is not a city in Texas.");
+      expect(screen.getByRole("combobox", { name: "City" })).toHaveAttribute("aria-invalid", "true");
+    });
+
+    test("saves a 'City, ST' suggestion as an object default", async () => {
+      mockedGetConversation.mockResolvedValue(conversationWithGuidedQuestions([
+        locationQuestion({ suggestedAnswer: "Portland, OR", reviewAnswer: undefined }),
+      ]));
+      mockedPatchQuestion.mockResolvedValue({ success: true, correlationId: "c", data: { id: "q-location", status: "answered", answeredMessageId: null, appliedField: null, appliedFields: [] } });
+      render(<AssistantWorkspacePage initialProposalId={PROPOSAL_ID} />);
+      await waitFor(() => expect(mockedPatchQuestion).toHaveBeenCalledWith(
+        PROPOSAL_ID,
+        "q-location",
+        { status: "answered", answer: { city: "Portland", state: "OR" }, useOnlyIfEmpty: true },
+      ));
+    });
+
+    test("a city-only suggestion is not auto-saved; the card prefills the city and asks for the state", async () => {
+      mockedSearch.mockResolvedValue({ success: true, correlationId: "c", data: { suggestions: [], states: ["OR", "ME"] } });
+      const question = { ...locationQuestion(), suggestedAnswer: "Portland", reviewAnswer: null };
+      mockedGetConversation.mockResolvedValue(conversationWithGuidedQuestions([question]));
+      render(<AssistantWorkspacePage initialProposalId={PROPOSAL_ID} />);
+      const city = await screen.findByRole("combobox", { name: "City" });
+      expect(city).toHaveValue("Portland");
+      const state = screen.getByRole("combobox", { name: "State" });
+      await waitFor(() => expect(within(state).getAllByRole("option").map((option) => option.textContent)).toEqual(["Choose a state", "Oregon", "Maine"]));
+      expect(mockedPatchQuestion).not.toHaveBeenCalled();
+    });
+
+    test("a typed 'City, State' reply answers the location question", () => {
+      const question = locationQuestion();
+      expect(fieldAnswerFromInstruction(question, "The event is in Portland, Oregon.")).toEqual({ city: "Portland", state: "OR" });
+      expect(fieldAnswerFromInstruction(question, "Portland")).toBeNull();
+    });
+  });
+
+  describe("proposal due date window", () => {
+    const dueQuestion = guidedQuestion(
+      "q-due",
+      "When are vendor proposals due? (YYYY-MM-DD)",
+      "/content/budget/proposalSubmissionDueDate",
+      "schedule",
+      { answerType: "date" },
+    );
+
+    test("bounds the guided due date between today and the event start date", () => {
+      const now = new Date(2027, 0, 10, 15);
+      const proposal = { event: { startDate: "2027-02-14" } };
+      expect(minimumDateForQuestion(dueQuestion, proposal, now)).toEqual(new Date(2027, 0, 10));
+      expect(maximumDateForQuestion(dueQuestion, proposal)).toEqual(new Date(2027, 1, 14));
+      // Before the proposal refresh lands, the answered start-date question stands in.
+      const answeredStart = guidedQuestion("q-start", "When does the event start?", "/content/event/startDate", "schedule", {
+        answerType: "date", status: "answered", reviewAnswer: "2027-03-01",
+      });
+      expect(maximumDateForQuestion(dueQuestion, { event: {} }, [answeredStart])).toEqual(new Date(2027, 2, 1));
+      expect(maximumDateForQuestion(dueQuestion, null)).toBeUndefined();
+    });
+
+    test("shows the start-date hint and refuses a due date after the event starts", async () => {
+      const start = futureIsoDate(20);
+      const late = futureIsoDate(25);
+      const [year, month, day] = start.split("-").map(Number);
+      const hintDate = new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      mockedGetProposal.mockResolvedValue({ success: true, message: "ok", data: { _id: PROPOSAL_ID, event: { eventName: "", startDate: start } } });
+      mockedGetConversation.mockResolvedValue(conversationWithGuidedQuestions([dueQuestion]));
+      render(<AssistantWorkspacePage initialProposalId={PROPOSAL_ID} />);
+      expect(await screen.findByText(`Must be on or before the event start date (${hintDate}).`)).toBeInTheDocument();
+      const input = screen.getByLabelText("Answer this question");
+      const answer = screen.getByRole("button", { name: "Answer" });
+      // The picker refuses a day after the event start date...
+      fireEvent.change(input, { target: { value: late } });
+      expect(answer).toBeDisabled();
+      // ...and accepts one inside the window.
+      fireEvent.change(input, { target: { value: futureIsoDate(10) } });
+      expect(answer).toBeEnabled();
+    });
   });
 });

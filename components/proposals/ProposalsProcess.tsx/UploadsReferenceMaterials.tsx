@@ -30,7 +30,7 @@ import type {
   ReferenceUrl,
   UploadsData,
 } from "../AddNewProposal";
-import { InfoTooltip, RadioIndicator } from "./shared";
+import { InfoTooltip, RadioIndicator, RequiredMark } from "./shared";
 import { uploadProposalFiles } from "@/lib/proposals/uploadProposalFiles";
 
 /* ─── Style constants ─── */
@@ -1196,8 +1196,8 @@ const UploadsReferenceMaterials = ({
 
         <div className="mb-6">
           <div className={labelClass}>
-          <span id="uploads-nda-required-before-sharing-pr-label" className="flex items-center gap-[inherit]">
-          NDA Required Before Sharing Proposal? <span className="text-danger-strong">*</span></span>
+          <span id="uploads-nda-required-before-sharing-pr-label" className="min-w-0">
+          NDA Required Before Sharing Proposal?<RequiredMark /></span>
           <InfoTooltip text="If Yes, vendors must execute a Non-Disclosure Agreement through the RFPilot portal before accessing the full proposal document and attachments. Required when the proposal contains proprietary event concepts, confidential attendee data, or brand materials not yet publicly released." />
           </div>
           <YesNo
@@ -1232,7 +1232,7 @@ const UploadsReferenceMaterials = ({
 
               {/* NDA Type */}
               <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted">
-                NDA Type <span className="text-danger-strong">*</span>
+                NDA Type<RequiredMark />
               </p>
               <div className="mb-4 space-y-2">
                 {[

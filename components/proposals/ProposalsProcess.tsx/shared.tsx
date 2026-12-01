@@ -11,6 +11,21 @@ import {
 import { normalizeAssistantFieldLabel } from "@/lib/aiAssistant/fieldHelp";
 import { collectAssistantFieldControlContext } from "@/lib/aiAssistant/fieldControlContext";
 
+/**
+ * The required-field marker for wizard labels. Rendered inline right after the
+ * label text (never as a separate flex item, which pushed the star to the far
+ * edge of a wrapping label), same size and weight as the label. The star is
+ * decorative; screen readers hear "(required)" instead. Field help strips
+ * both from the label it sends (normalizeAssistantFieldLabel) and still reads
+ * the star as the requirement signal.
+ */
+export const RequiredMark = () => (
+  <>
+    <span aria-hidden="true" className="ml-1 text-danger-strong">*</span>
+    <span className="sr-only">{" (required)"}</span>
+  </>
+);
+
 export const PillRadio = ({
   name,
   value,

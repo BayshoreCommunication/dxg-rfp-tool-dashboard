@@ -24,6 +24,8 @@ test.beforeEach(async ({ page }) => {
   await page.request.post(fixture, { data: { reset: true } });
   await page.goto('/sign-in');
   await page.getByPlaceholder('name@company.com').fill('assistant-e2e@example.com');
+  // Sign-in asks for the email first, then shows the password field.
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.locator('input[type="password"]').fill('assistant-e2e-password');
   await page.getByRole('button', { name: 'Sign In to Dashboard' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -171,47 +173,87 @@ test('shared date picker selections stay readable on hover and keyboard focus', 
   expect((await (await page.request.get(fixture)).json()).requests).toHaveLength(0);
 });
 
-test('core intake stays at nineteen through venue activation, city answers, extraction and reload', async ({page}, testInfo) => {
+test('core intake stays at eighteen through venue activation, location answers, extraction and reload', async ({page}, testInfo) => {
+  // City and state are one question (index 6), so the core list is eighteen.
   const fields = ['event/eventName','event/startDate','event/endDate','event/eventFormat','event/eventType/eventType',
-    'venueSchedule/venueName','venueSchedule/venueCity','event/attendees','venueSchedule/venueState','venueSchedule/venueType',
+    'venueSchedule/venueName','venueSchedule/venueCity','event/attendees','venueSchedule/venueType',
     'venueSchedule/numberOfEventRooms','venueSchedule/venueConfirmedStatus','venueSchedule/isUnionVenue','venue/inHouseAvRequired',
     'venue/riggingRequired','venue/powerDropsRequired','venueSchedule/loadInDate','venue/venueAccessRequirements','budget/proposalSubmissionDueDate'];
-  const questions = fields.map((path,index) => ({id:`fixed-${index}`,code:`MISSING_FIELD:/content/${path}`,severity:'question',paths:[`/content/${path}`],
-    prompt:`Intake question ${index+1}?`,status:'open',answerType:'text',options:[]}));
+  const questions = fields.map((path,index) => ({id:`fixed-${index}`,code:`MISSING_FIELD:/content/${path}`,severity:'question',
+    paths: path === 'venueSchedule/venueCity' ? ['/content/venueSchedule/venueCity','/content/venueSchedule/venueState'] : [`/content/${path}`],
+    prompt:`Intake question ${index+1}?`,status:'open',answerType: path === 'venueSchedule/venueCity' ? 'us_location' : 'text',options:[]}));
   const conflict = {...questions[0],id:'extra-conflict',code:'CROSS_SOURCE_CONFLICT',severity:'blocking',prompt:'Which event name is correct?'};
   const phases = [
     {answered:[], active:questions.slice(0,8), extra:false},
     {answered:[0,1,2,3,4,5], active:questions, extra:false},
-    {answered:[0,1,2,3,4,5,6,8], active:questions.filter((_,i)=>i!==8), extra:false},
-    {answered:[0,1,2,3,4,5,6,8], active:questions, extra:true},
+    {answered:[0,1,2,3,4,5,6], active:questions.filter((_,i)=>i!==6), extra:false},
+    {answered:[0,1,2,3,4,5,6], active:questions, extra:true},
     {answered:fields.map((_,i)=>i), active:questions, extra:true},
     {answered:fields.map((_,i)=>i), active:questions, extra:false},
   ];
+  const total = fields.length;
   const checklist = page.getByRole('list',{name:'Question checklist',exact:true});
   const tools = page.getByRole('complementary',{name:'Proposal assistant tools'});
   for (const [index,phase] of phases.entries()) {
     await page.request.post(fixture,{data:{
       questions:[...phase.active.slice().reverse().map(q=>({...q,status:phase.answered.includes(questions.indexOf(q))?'answered':'open'})),...(phase.extra?[conflict]:[])],
-      intakeProgress:{total:19,completed:phase.answered.length,extraQuestionIds:phase.extra?['extra-conflict']:[],
+      intakeProgress:{total,completed:phase.answered.length,extraQuestionIds:phase.extra?['extra-conflict']:[],
         items:questions.map((q,i)=>({key:q.paths[0],paths:q.paths,prompt:q.prompt,status:phase.answered.includes(i)?'answered':'open',questionId:phase.answered.includes(i)?null:q.id}))},
     }});
     await page.reload();
     const toggle=page.getByRole('button',{name:'Toggle AI workspace tools'});
     if(await toggle.isVisible() && await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
-    await expect(checklist.getByRole('listitem')).toHaveCount(19);
-    await expect(tools.getByText(`${phase.answered.length}/19`,{exact:true})).toHaveCount(1);
-    await expect(tools.getByRole('progressbar')).toHaveAttribute('aria-valuemax','19');
+    await expect(checklist.getByRole('listitem')).toHaveCount(total);
+    await expect(tools.getByText(`${phase.answered.length}/${total}`,{exact:true})).toHaveCount(1);
+    await expect(tools.getByRole('progressbar')).toHaveAttribute('aria-valuemax',String(total));
     await expect(tools.getByRole('progressbar')).toHaveAttribute('aria-valuenow',String(phase.answered.length));
     await expect(page.getByRole('list',{name:'Additional clarifications',exact:true})).toHaveCount(phase.extra?1:0);
     await expect(page.getByText(/\d+ of \d+ done/)).toHaveCount(0);
     const nextCoreIndex=questions.findIndex((q,i)=>!phase.answered.includes(i)&&phase.active.includes(q));
-    if(nextCoreIndex>=0) await expect(page.getByText(`Guided question ${nextCoreIndex+1}`,{exact:true})).toHaveCount(1);
+    if(nextCoreIndex>=0) await expect(page.getByText(`Guided question ${nextCoreIndex+1} of ${total}`,{exact:true})).toHaveCount(1);
     if(index===4) {
       await expect(page.getByText('Additional clarification',{exact:true})).toHaveCount(1);
-      await expect(page.getByText('Guided question 20',{exact:true})).toHaveCount(0);
+      await expect(page.getByText(new RegExp(`^Guided question ${total+1}\\b`))).toHaveCount(0);
     }
   }
-  await page.screenshot({path:testInfo.outputPath('fixed-nineteen-complete.png')});
+  await page.screenshot({path:testInfo.outputPath('fixed-eighteen-complete.png')});
+});
+
+test('the location question picks a city, narrows the state to where that city exists, and sends both', async ({page}, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.request.post(fixture, {data: {questions: [{
+    id: 'q-location', code: 'MISSING_FIELD:/content/venueSchedule/venueCity', severity: 'question',
+    paths: ['/content/venueSchedule/venueCity', '/content/venueSchedule/venueState'],
+    prompt: 'Where will the event be held? Choose the city and state.',
+    status: 'open', impact: 'scope', answerType: 'us_location', options: [],
+  }]}});
+  await page.reload();
+  const city = page.getByRole('combobox', {name: 'City'});
+  const stateSelect = page.getByLabel('State', {exact: true});
+  const answer = page.getByRole('button', {name: 'Answer', exact: true});
+  await expect(city).toBeVisible();
+  await expect(answer).toBeDisabled();
+
+  // Typing lists the matching places; Springfield exists in three states.
+  await city.fill('Spring');
+  const suggestions = page.getByRole('listbox', {name: 'City suggestions'});
+  await expect(suggestions.getByRole('option')).toHaveText(['Springfield, Illinois', 'Springfield, Massachusetts', 'Springfield, Missouri']);
+  await page.screenshot({path: testInfo.outputPath('location-suggestions.png')});
+
+  // Picking one fills both fields, and the state list only offers the states that have a Springfield.
+  await suggestions.getByRole('option', {name: 'Springfield, Missouri'}).click();
+  await expect(city).toHaveValue('Springfield');
+  await expect(stateSelect).toHaveValue('MO');
+  await expect(stateSelect.locator('option:not([value=""])')).toHaveText(['Illinois', 'Massachusetts', 'Missouri']);
+
+  // A planner can still switch to another state that has the city.
+  await stateSelect.selectOption('IL');
+  await answer.click();
+  await expect.poll(async () => (await (await page.request.get(fixture)).json()).patches).toEqual([
+    {questionId: 'q-location', status: 'answered', answer: {city: 'Springfield', state: 'IL'}},
+  ]);
+  expect(errors).toEqual([]);
 });
 
 test('question checklist stays readable with one scroll area at narrow, tablet and desktop widths', async ({page}, testInfo) => {
