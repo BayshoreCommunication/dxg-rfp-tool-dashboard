@@ -3078,6 +3078,7 @@ export default function AssistantWorkspacePage({
     version: number | null;
   } | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const [composerStacked, setComposerStacked] = useState(false);
   // On phones the floating support button would sit on the docked composer's
   // Send button. Publish how far up the composer reaches so the button floats
   // above it (see SupportFab); a composer that isn't docked publishes nothing.
@@ -3151,11 +3152,24 @@ export default function AssistantWorkspacePage({
     const textarea = composerRef.current;
     if (!textarea) return;
 
+    // A message that no longer fits on one line moves above the buttons, so
+    // it gets the composer's full width instead of a strip between the
+    // attach/voice buttons and Send. It stays there until the box is empty,
+    // so the layout doesn't flip back once the wider box fits the text.
+    if (!text) {
+      setComposerStacked(false);
+    } else if (!composerStacked) {
+      const lineHeight = parseFloat(getComputedStyle(textarea).lineHeight) || 20;
+      const wraps = textarea.scrollHeight > lineHeight * 1.5 + 16;
+      const overflows = textarea.scrollWidth > textarea.clientWidth + 1;
+      if (text.includes('\n') || wraps || overflows) setComposerStacked(true);
+    }
+
     textarea.style.height = 'auto';
     textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
     textarea.style.overflowY =
       textarea.scrollHeight > 160 ? 'auto' : 'hidden';
-  }, [text]);
+  }, [text, composerStacked]);
 
   useEffect(
     () => () => {
@@ -5117,7 +5131,7 @@ export default function AssistantWorkspacePage({
             ))}
           </ul>
         )}
-        <div className="flex items-end gap-2">
+        <div className={`flex items-end gap-2${composerStacked ? ' flex-wrap' : ''}`}>
           <input
             ref={fileInputRef}
             type="file"
@@ -5166,7 +5180,11 @@ export default function AssistantWorkspacePage({
             }
             aria-label="Message the proposal assistant"
             aria-describedby="proposal-message-character-limit"
-            className="max-h-40 min-w-0 flex-1 resize-none bg-transparent py-2 text-sm leading-5 text-heading outline-none placeholder:text-muted max-sm:!h-9 max-sm:!max-h-9 max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:whitespace-nowrap max-sm:text-[11px] max-sm:leading-5"
+            className={`max-h-40 min-w-0 flex-1 resize-none bg-transparent py-2 text-sm leading-5 text-heading outline-none placeholder:text-muted ${
+              composerStacked
+                ? 'order-first basis-full px-2 max-sm:max-h-32 max-sm:text-[13px]'
+                : 'max-sm:!h-9 max-sm:!max-h-9 max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:whitespace-nowrap max-sm:text-[11px] max-sm:leading-5'
+            }`}
           />
           <button
             type="button"
@@ -5189,7 +5207,7 @@ export default function AssistantWorkspacePage({
               sendLocked ||
               aiHalted
             }
-            className={`grid h-10 shrink-0 place-items-center rounded-full border border-transparent bg-action p-0 text-on-action shadow-card transition-[transform,box-shadow,background-color,opacity] duration-150 hover:-translate-y-0.5 hover:bg-action-hover active:translate-y-0 active:scale-95 active:shadow-inner focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:translate-y-0 disabled:scale-100 disabled:opacity-55 disabled:shadow-none ${started ? 'w-10' : 'grid-flow-col gap-1.5 px-4'}`}
+            className={`${composerStacked ? 'ml-auto ' : ''}grid h-10 shrink-0 place-items-center rounded-full border border-transparent bg-action p-0 text-on-action shadow-card transition-[transform,box-shadow,background-color,opacity] duration-150 hover:-translate-y-0.5 hover:bg-action-hover active:translate-y-0 active:scale-95 active:shadow-inner focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:translate-y-0 disabled:scale-100 disabled:opacity-55 disabled:shadow-none ${started ? 'w-10' : 'grid-flow-col gap-1.5 px-4'}`}
           >
             {chatBusy || sendBusy || sendLocked ? (
               <Loader2 size={17} className="animate-spin" aria-hidden />
