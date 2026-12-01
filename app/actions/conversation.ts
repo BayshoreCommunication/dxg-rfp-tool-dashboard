@@ -106,8 +106,11 @@ export type ConversationMessage = {
 export type ConversationQuestionImpact = "schedule" | "cost" | "production" | "scope";
 // The control the guided question card renders. Anything the backend does not
 // recognise (and every free-form question) falls back to a plain text box.
-export type ConversationAnswerType = "date" | "time" | "date_time" | "choice" | "number" | "text";
-export type ConversationQuestionAnswer = string | { date: string; time: string };
+// `us_location` is one question over the venue city and state paths; its
+// answer is submitted as `{ city, state }` with a two-letter state code.
+export type ConversationAnswerType = "date" | "time" | "date_time" | "choice" | "number" | "text" | "us_location";
+export type UsLocationAnswer = { city: string; state: string };
+export type ConversationQuestionAnswer = string | { date: string; time: string } | UsLocationAnswer;
 export type AppliedQuestionField = { path: string; mongoPath: string; value: unknown };
 export type ConversationQuestion = {
   id: string;
@@ -199,7 +202,7 @@ const parseMessage = (value: unknown): ConversationMessage | null => {
   };
 };
 
-const ANSWER_TYPES = ["date", "time", "date_time", "choice", "number", "text"] as const;
+const ANSWER_TYPES = ["date", "time", "date_time", "choice", "number", "text", "us_location"] as const;
 
 const parseQuestion = (value: unknown): ConversationQuestion | null => {
   if (!isRecord(value) || typeof value.id !== "string") return null;
@@ -364,6 +367,43 @@ export const patchConversationQuestionAction = async (
       appliedFields,
     };
   });
+
+export type UsCitySuggestion = { city: string; state: string; stateName: string };
+export type UsCitySearchResult = { suggestions: UsCitySuggestion[]; states: string[] };
+
+const STATE_CODE = /^[A-Z]{2}$/;
+
+const parseUsCitySearch = (value: unknown): UsCitySearchResult | null => {
+  if (!isRecord(value)) return null;
+  const suggestions = Array.isArray(value.suggestions)
+    ? value.suggestions.flatMap(item =>
+      isRecord(item) && typeof item.city === "string" && item.city.trim() &&
+        typeof item.state === "string" && STATE_CODE.test(item.state)
+        ? [{ city: item.city, state: item.state, stateName: typeof item.stateName === "string" ? item.stateName : item.state }]
+        : [])
+    : [];
+  const states = Array.isArray(value.states)
+    ? [...new Set(value.states.filter((item): item is string => typeof item === "string" && STATE_CODE.test(item)))]
+    : [];
+  return { suggestions, states };
+};
+
+/**
+ * City suggestions for the guided location question. `states` lists every
+ * state with a place named exactly `query`, so the card can narrow (or
+ * preselect) the state picker. Queries under two characters return nothing
+ * without a backend call.
+ */
+export const searchUsCitiesAction = async (
+  query: string,
+  limit = 8,
+): Promise<ActionResult<UsCitySearchResult>> => {
+  const q = query.trim().slice(0, 100);
+  if (q.length < 2) return { success: true, data: { suggestions: [], states: [] }, correlationId: "" };
+  const boundedLimit = Math.min(20, Math.max(1, Math.floor(limit)));
+  const params = new URLSearchParams({ q, limit: String(boundedLimit) });
+  return request(`/api/v1/locations/us-cities?${params.toString()}`, undefined, parseUsCitySearch);
+};
 
 export const createProposalNotesAction = async (
   proposalId: string,
