@@ -101,12 +101,12 @@ export const LOCKED_FEATURE_COPY: Record<PlanFeature, { name: string; title: str
   vendorResponses: {
     name: "Vendor responses",
     title: "Vendor responses aren't included in your plan",
-    body: "Vendors can still respond to your proposals. Every response is saved, and you can read, compare and export them as soon as your plan is upgraded.",
+    body: "Your plan doesn't include inviting vendors or collecting their responses, so vendor links stay closed. Responses you already received are kept, and you can read, compare and export them as soon as your plan is upgraded.",
   },
   proposalIntelligence: {
     name: "Proposal intelligence",
     title: "Proposal intelligence isn't included in your plan",
-    body: "Proposal intelligence reads every vendor response, checks it against your requirements and lines the vendors up side by side. Vendors can still respond, and their responses are saved for when your plan is upgraded.",
+    body: "Proposal intelligence reads every vendor response, checks it against your requirements and lines the vendors up side by side. It's available as soon as your plan is upgraded.",
   },
 };
 

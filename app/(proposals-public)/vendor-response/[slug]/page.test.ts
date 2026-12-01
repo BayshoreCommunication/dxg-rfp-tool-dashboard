@@ -45,6 +45,24 @@ describe("vendor response email links", () => {
     global.fetch = originalFetch;
   });
 
+  it("shows the backend's closed message when the organization's plan has no vendor responses", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({
+        success: false,
+        code: "VENDOR_RESPONSES_CLOSED",
+        message: "This proposal isn't accepting vendor responses right now.",
+      }),
+    } as Response) as typeof fetch;
+
+    const result = await fetchVendorWorkspace("6a701cfb83266d4a2fd0fc39", "secure-grant");
+
+    expect(result).toEqual({ ok: false, message: "This proposal isn't accepting vendor responses right now." });
+    global.fetch = originalFetch;
+  });
+
   it("requires an authoritative structured workspace and never selects a legacy form", () => {
     const legacy = {
       capabilities: {

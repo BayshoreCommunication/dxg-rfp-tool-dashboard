@@ -28,7 +28,7 @@ export default function RfpLimitReached({ usage }: { usage: RfpUsage }) {
           {rfpUsageLabel(usage)}
         </p>
         <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">
-          {rfpLimitMessage(usage)} Your existing proposals stay as they are: you can still edit, send and share them.
+          {rfpLimitMessage(usage)} Your existing proposals stay as they are: you can still edit and share them.
         </p>
         <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
           <Link
