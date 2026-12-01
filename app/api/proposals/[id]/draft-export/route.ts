@@ -9,11 +9,11 @@ export const dynamic = "force-dynamic";
 /**
  * Download the reviewed draft as an RFP document.
  *
- * A plain link rather than a server action: the response is a file with its own
- * Content-Disposition, and letting the browser handle the download natively
- * avoids buffering the whole document into client memory just to re-offer it.
- * The backend session token is attached here, server-side, the same way the
- * conversation SSE proxy does it.
+ * A route rather than a server action: the response is a file with its own
+ * Content-Disposition. The panel fetches it (lib/exportDownload) instead of
+ * linking to it, so a refusal passed through below becomes a sentence in the
+ * panel rather than a raw JSON page. The backend session token is attached
+ * here, server-side, the same way the conversation SSE proxy does it.
  */
 export async function GET(
   req: NextRequest,

@@ -79,6 +79,7 @@ const draftFixture: { success: true; data: ProposalDraft } = {
     gaps: [],
     regenerations: [],
     proposalMutation: false,
+    exportEnabled: true,
   },
 };
 
@@ -202,14 +203,10 @@ describe("ProposalDraftPanel section review", () => {
     mockedLatestDraft.mockResolvedValue(draftFixture);
     render(<ProposalDraftPanel proposalId={proposalId} />);
 
-    const link = await screen.findByText("Download proposal");
+    const button = await screen.findByRole("button", { name: "Download proposal" });
     // The fixture has one accepted, one rejected and one undecided section, so
     // the planner is told what will actually be in the file before downloading.
-    expect(link).toHaveAttribute(
-      "href",
-      `/api/proposals/${proposalId}/draft-export`,
-    );
-    expect(link.getAttribute("aria-disabled")).toBe("false");
+    expect(button).toBeEnabled();
     expect(
       screen.getByText(/1 accepted section will be included/),
     ).toBeInTheDocument();
@@ -231,13 +228,90 @@ describe("ProposalDraftPanel section review", () => {
     });
     render(<ProposalDraftPanel proposalId={proposalId} />);
 
-    const link = await screen.findByText("Download proposal");
-    // No href: the backend would answer 409, and making the planner click to
+    // Disabled: the backend would answer 409, and making the planner click to
     // find that out is worse than saying it up front.
-    expect(link).not.toHaveAttribute("href");
-    expect(link.getAttribute("aria-disabled")).toBe("true");
+    const button = await screen.findByRole("button", { name: "Download proposal" });
+    expect(button).toBeDisabled();
     expect(
       screen.getByText("Accept at least one section to download the proposal."),
     ).toBeInTheDocument();
+  });
+
+  test("where export is off there is no download to click, only a note", async () => {
+    // Production had the export flag off while the button still rendered, and
+    // a click landed on a raw 503 JSON page.
+    mockedLatestDraft.mockResolvedValue({
+      ...draftFixture,
+      data: { ...draftFixture.data, exportEnabled: false },
+    });
+    render(<ProposalDraftPanel proposalId={proposalId} />);
+
+    expect(
+      await screen.findByText("Downloading the proposal isn't available yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Download proposal" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/accepted section will be included/)).not.toBeInTheDocument();
+  });
+
+  describe("downloading", () => {
+    const originalFetch = global.fetch;
+    afterEach(() => {
+      global.fetch = originalFetch;
+    });
+
+    test("fetches the document through the proxy and saves it", async () => {
+      const createObjectURL = jest.fn(() => "blob:draft");
+      const revokeObjectURL = jest.fn();
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
+      const click = jest
+        .spyOn(HTMLAnchorElement.prototype, "click")
+        .mockImplementation(() => undefined);
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers({
+          "content-disposition": 'attachment; filename="northstar-summit-rfp.html"',
+        }),
+        blob: async () => new Blob(["<html></html>"], { type: "text/html" }),
+      }) as unknown as typeof fetch;
+
+      render(<ProposalDraftPanel proposalId={proposalId} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Download proposal" }));
+
+      await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+      expect(global.fetch).toHaveBeenCalledWith(
+        `/api/proposals/${proposalId}/draft-export`,
+        expect.objectContaining({ cache: "no-store" }),
+      );
+      const anchor = click.mock.contexts[0] as HTMLAnchorElement;
+      expect(anchor.download).toBe("northstar-summit-rfp.html");
+      expect(anchor.href).toBe("blob:draft");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      click.mockRestore();
+    });
+
+    test("a refusal is a sentence in the panel, not a page of JSON", async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        headers: new Headers({ "content-type": "application/json" }),
+        text: async () =>
+          JSON.stringify({
+            title: "Proposal export is not enabled in this environment.",
+            status: 503,
+            code: "PROPOSAL_EXPORT_DISABLED",
+          }),
+      }) as unknown as typeof fetch;
+
+      render(<ProposalDraftPanel proposalId={proposalId} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Download proposal" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Downloading isn't available yet.",
+      );
+      expect(screen.getByRole("button", { name: "Download proposal" })).toBeEnabled();
+    });
   });
 });

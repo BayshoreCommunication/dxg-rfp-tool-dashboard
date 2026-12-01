@@ -13,6 +13,7 @@ import {
   type InvestmentScenario,
 } from "@/app/actions/investment";
 import { formatAppDateTime } from "@/lib/dateFormat";
+import ExportDownloadButton from "@/components/exports/ExportDownloadButton";
 
 const money = (minor: number | null | undefined, currency: string | null) => {
   if (minor === null || minor === undefined || !currency) return "—";
@@ -484,13 +485,15 @@ export default function InvestmentGuidancePanel({
         {/* The estimate goes to whoever approves the money, and they do not
             have a login. The document carries the refusals and assumptions
             that stop a range reading as a quote. */}
-        {report && (
-          <a
+        {report?.exportEnabled && (
+          <ExportDownloadButton
             href={`/api/proposals/${encodeURIComponent(proposalId)}/investment-export`}
+            filename="investment-estimate.html"
+            onError={setError}
             className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800"
           >
             Download estimate
-          </a>
+          </ExportDownloadButton>
         )}
         {loading && (
           <span role="status" className="text-sm text-slate-600">

@@ -63,6 +63,8 @@ export type VendorAnalysisResult = {
   run: VendorAnalysisRun;
   findings: VendorAnalysisFinding[];
   evidence: VendorAnalysisEvidence[];
+  /** Whether this environment serves the download. Absent (older API) means off. */
+  exportEnabled: boolean;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -83,6 +85,7 @@ const parseAnalysis = (value: unknown): VendorAnalysisResult | null => {
   if (!isRecord(value) || !isRecord(value.run)) return null;
   const run = value.run;
   return {
+    exportEnabled: value.exportEnabled === true,
     run: {
       runId: String(run.runId ?? ""),
       status: String(run.status ?? ""),

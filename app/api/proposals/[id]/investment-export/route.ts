@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 /**
  * Download the investment estimate as a standalone budget document.
  *
- * Same shape as the draft export: a plain link, so the browser handles the
- * download natively and the backend's session token is attached server-side.
+ * Same shape as the draft export: the panel fetches it and saves the file, and
+ * the backend's session token is attached server-side.
  */
 export async function GET(
   req: NextRequest,

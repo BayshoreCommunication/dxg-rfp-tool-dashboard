@@ -167,6 +167,8 @@ export type InvestmentReport = {
   ruleReleaseVersion: string;
   budgetAnalysis: InvestmentBudgetAnalysis | null;
   createdAt: string;
+  /** Whether this environment serves the download. Absent (older API) means off. */
+  exportEnabled: boolean;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -464,6 +466,7 @@ const normalize = (raw: unknown): InvestmentReport | null => {
     ruleReleaseVersion: text(raw.ruleReleaseVersion),
     budgetAnalysis: parseBudgetAnalysis(raw.budgetAnalysis),
     createdAt: String(raw.createdAt ?? ""),
+    exportEnabled: raw.exportEnabled === true,
   };
 };
 
