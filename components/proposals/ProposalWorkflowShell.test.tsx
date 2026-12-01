@@ -73,13 +73,14 @@ describe("ProposalWorkflowShell", () => {
     // The assistant is reached by link, not by a second embedded copy.
     expect(screen.getByRole("link", { name: /Open the assistant/ }))
       .toHaveAttribute("href", `/proposals/${PROPOSAL_ID}/assistant`);
-    expect(screen.getByText("Build a vendor-ready proposal with AI.")).toBeInTheDocument();
-    expect(screen.getByText("Draft from what you know, find gaps, and review every change.")).toBeInTheDocument();
-    expect(screen.queryByText("Draft faster")).not.toBeInTheDocument();
-    expect(screen.queryByText("AI preparation")).not.toBeInTheDocument();
-    expect(screen.getByText("Nothing is published automatically.")).toBeInTheDocument();
+    // The full-width "AI-guided workspace" banner is gone; its next-step
+    // action lives in the header instead.
+    expect(screen.queryByTestId("proposal-guidance-card")).not.toBeInTheDocument();
+    expect(screen.queryByText(/AI-guided workspace/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Build a vendor-ready proposal with AI.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Recommended next step/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing is published automatically.")).not.toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(screen.getByTestId("proposal-guidance-card")).toHaveClass("mt-3", "rounded-2xl");
     expect(screen.queryByPlaceholderText(/Ask a question or describe what you need/)).not.toBeInTheDocument();
   });
 
@@ -100,8 +101,10 @@ describe("ProposalWorkflowShell", () => {
 
     render(<ProposalWorkflowShell proposalId={PROPOSAL_ID} proposalName="Testing Proposal" />);
 
-    expect(await screen.findByText("Your proposal is live.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /View vendor responses/ }))
+    expect(await screen.findByText("Live vendor-facing proposal")).toBeInTheDocument();
+    expect(screen.queryByText("Your proposal is live.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Published and live")).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /View vendor responses/ }))
       .toHaveAttribute("href", "/vendor-responses");
   });
 
@@ -241,7 +244,7 @@ describe("ProposalWorkflowShell", () => {
 
     render(<ProposalWorkflowShell proposalId={PROPOSAL_ID} proposalIsPublished />);
 
-    expect(await screen.findByText("Your proposal is live.")).toBeInTheDocument();
+    expect(await screen.findByText("Sent to vendors")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "See Guidance" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Check readiness" })).not.toBeInTheDocument();
   });
@@ -279,7 +282,7 @@ describe("ProposalWorkflowShell", () => {
     target.remove();
   });
 
-  test("no longer renders the private document panel, but keeps the banner and the remaining panels", async () => {
+  test("no longer renders the private document panel, but keeps the remaining panels", async () => {
     render(<ProposalWorkflowShell proposalId={PROPOSAL_ID} />);
     await screen.findByText("2 sources ready");
 
@@ -289,15 +292,49 @@ describe("ProposalWorkflowShell", () => {
     expect(screen.queryByText(/Private document security check/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Reference file")).not.toBeInTheDocument();
 
-    // Stepper and assistant banner stay. The old technical-details duplicate is
-    // intentionally removed so the actual intake form begins immediately.
+    // The stepper and the header's assistant link stay. The old
+    // technical-details duplicate is intentionally removed so the actual
+    // intake form begins immediately.
     expect(screen.getByRole("list", { name: "Proposal creation steps" })).toBeInTheDocument();
-    expect(screen.getByText("Draft from what you know, find gaps, and review every change.")).toBeInTheDocument();
+    expect(screen.getByTestId("proposal-next-action")).toHaveAttribute("href", `/proposals/${PROPOSAL_ID}/assistant`);
     expect(screen.queryByText(/You can upload more than one source/)).not.toBeInTheDocument();
 
     // The other panels are untouched.
     fireEvent.click(screen.getByRole("button", { name: /Review the Draft/ }));
     await waitFor(() => expect(screen.getByTestId("proposal-context")).toBeInTheDocument());
     expect(screen.getByTestId("proposal-draft")).toBeInTheDocument();
+  });
+
+  test("keeps the recommended next step reachable after the banner removal", async () => {
+    mockedGetWorkflow.mockResolvedValue({
+      success: true,
+      data: {
+        ...workflow.data,
+        state: { phase: "reviewing", headline: "Your draft is ready", nextAction: "review_draft", nextActionLabel: "Review the draft" },
+      },
+    } as never);
+    render(<ProposalWorkflowShell proposalId={PROPOSAL_ID} />);
+    expect(await screen.findByRole("link", { name: /Review the draft/ }))
+      .toHaveAttribute("href", `/proposals/${PROPOSAL_ID}/assistant`);
+  });
+
+  test("deep-links draft generation from the header next step", async () => {
+    mockedGetWorkflow.mockResolvedValue({
+      success: true,
+      data: {
+        ...workflow.data,
+        state: { phase: "minimum_context", headline: "Ready for a draft", nextAction: "generate_draft", nextActionLabel: "Generate the draft" },
+      },
+    } as never);
+    render(<ProposalWorkflowShell proposalId={PROPOSAL_ID} />);
+    expect(await screen.findByRole("link", { name: /Generate the draft/ }))
+      .toHaveAttribute("href", `/proposals/${PROPOSAL_ID}/assistant?task=generate_draft`);
+  });
+
+  test("shows no assistant link when conversations are off", async () => {
+    process.env.NEXT_PUBLIC_CONVERSATIONS_ENABLED = "false";
+    render(<ProposalWorkflowShell proposalId={PROPOSAL_ID} />);
+    await screen.findByText("2 sources ready");
+    expect(screen.queryByTestId("proposal-next-action")).not.toBeInTheDocument();
   });
 });

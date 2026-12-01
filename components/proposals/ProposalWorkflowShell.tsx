@@ -3,7 +3,7 @@
 // The assisted workflow inside the DETAILED EDITOR: the five-step stepper and
 // the field-level review panels behind it. The assistant conversation itself
 // lives on one surface only (/proposals/{id}/assistant), so this shell links
-// out to it instead of embedding a second copy of the same conversation.
+// out to it (the header's next-step link) instead of embedding a second copy.
 
 import { getProposalWorkflowAction, setProposalWorkflowStepAction, type ProposalWorkflow } from "@/app/actions/proposalWorkflow";
 import Link from "next/link";
@@ -13,9 +13,6 @@ import {
   Check,
   Lock,
   Radio,
-  Send,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import GuidancePanel from "./GuidancePanel";
@@ -158,43 +155,14 @@ export default function ProposalWorkflowShell({
         </div>
         <p className="mt-1 text-xs text-muted">{isPublished ? "Live vendor-facing proposal" : "Build, review, and prepare your proposal"}</p>
       </div>
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
+        {/* The assistant conversation lives on its own route. This link carries
+            the recommended next step the removed guidance banner used to offer
+            (e.g. "Review the draft"), or the vendor inbox once published. */}
+        {conversationsEnabled && <Link href={nextActionHref} data-testid="proposal-next-action" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-action/30 bg-surface px-3.5 py-2 text-[13px] font-bold text-action transition hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-4">{nextActionLabel}<ArrowRight size={14} aria-hidden="true" /></Link>}
         <a href="#manual-proposal-details" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-action px-3.5 py-2 text-[13px] font-bold text-on-action shadow-[0_4px_12px_rgba(0,105,160,0.18)] transition hover:bg-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-4">Edit form directly<ArrowDown size={14} aria-hidden="true" /></a>
       </div>
     </header>
-    {/* The conversation itself lives on one surface only: this editor links out
-        to it rather than embedding a second copy. */}
-    {conversationsEnabled && <div data-testid="proposal-guidance-card" className="mx-5 mt-3 overflow-hidden rounded-2xl border border-action/30 bg-[linear-gradient(135deg,#f2fbff_0%,#f8fcfe_58%,#ffffff_100%)] shadow-[0_8px_22px_rgba(16,78,112,0.07)] sm:mx-6 lg:mx-7">
-      <div className="grid @min-[880px]:grid-cols-[minmax(0,1fr)_minmax(380px,430px)]">
-        <div className="p-3.5 @min-[880px]:p-4">
-          <div className="flex items-center gap-3">
-            <div className="relative grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-action text-on-action shadow-[0_5px_14px_rgba(0,105,160,0.2)]">
-              <Send size={18} strokeWidth={1.9} aria-hidden="true" />
-              {!isPublished && <span className="theme-preserve-white absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full border-2 border-action/20 bg-surface text-action"><Sparkles size={10} strokeWidth={2.2} aria-hidden="true" /></span>}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-action">{isPublished ? "Published and live" : "AI-guided workspace"}</p>
-              <p className="mt-1 text-[15px] font-extrabold leading-5 tracking-[-0.02em] text-heading">{isPublished ? "Your proposal is live." : "Build a vendor-ready proposal with AI."}</p>
-              <p className="mt-0.5 max-w-2xl text-[11px] leading-4 text-body">{isPublished ? "Monitor vendor activity and keep questions moving." : "Draft from what you know, find gaps, and review every change."}</p>
-            </div>
-          </div>
-        </div>
-
-        <aside className="grid gap-3 border-t border-action/30 bg-white/80 p-3.5 @min-[520px]:grid-cols-[minmax(0,1fr)_auto] @min-[520px]:items-center @min-[880px]:border-l @min-[880px]:border-t-0 @min-[880px]:px-4 @min-[880px]:py-3" aria-label="Recommended next action">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.13em] text-action"><Sparkles size={11} aria-hidden="true" />Recommended next step</div>
-            <p className="mt-1 text-sm font-extrabold leading-5 tracking-[-0.015em] text-heading">{isPublished ? "Review vendor activity" : (data?.state?.nextActionLabel ?? "Open the assistant")}</p>
-            <p className="mt-0.5 text-[11px] leading-4 text-muted">{isPublished ? "Monitor responses and questions." : (data?.state?.headline ?? "Continue from the most useful next step.")}</p>
-          </div>
-          <div className="flex min-w-[148px] max-w-[200px] flex-col items-stretch">
-            {/* A published RFP has no next action. Offering one that still reads
-                "Answer the next question" would invite work that is already over. */}
-            <Link href={nextActionHref} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-action px-3 py-1.5 text-center text-xs font-bold leading-4 text-on-action shadow-[0_4px_12px_rgba(0,105,160,0.17)] transition-all motion-reduce:transition-none hover:-translate-y-px hover:bg-heading hover:shadow-[0_6px_14px_rgba(0,105,160,0.2)] motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">{nextActionLabel}<ArrowRight size={13} className="shrink-0" aria-hidden="true" /></Link>
-            {!isPublished && <p className="mt-1 flex items-center justify-center gap-1 text-center text-[10px] font-semibold leading-[14px] text-body"><ShieldCheck size={10} className="shrink-0" aria-hidden="true" />Nothing is published automatically.</p>}
-          </div>
-        </aside>
-      </div>
-    </div>}
     {error && <p role="alert" className="mx-6 mt-4 rounded-xl border border-red-100 bg-danger-soft p-3 text-sm text-red-800 sm:mx-8">{error}</p>}
     <div className="mx-5 mb-2 mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mx-6 lg:mx-7">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
