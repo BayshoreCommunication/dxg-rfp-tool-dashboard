@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
 import type { ProposalSettings, RoomByRoomData, RoomFunctionSchedule } from "../AddNewProposal";
-import { InfoTooltip, PillCheckbox, PillRadio, toggleItem } from "./shared";
+import { InfoTooltip, PillCheckbox, PillRadio, toggleItem, RequiredMark } from "./shared";
 import GlobalDateInput from "@/components/shared/GlobalDateInput";
 import GlobalDateTimeInput from "@/components/shared/GlobalDateTimeInput";
 import GlobalSelect from "@/components/shared/GlobalSelect";
@@ -807,8 +807,8 @@ const RoomForm = ({
 
       <div>
         <div className={labelClass}>
-        <label htmlFor={`${uid}-physical-room-name`} className="flex items-center gap-[inherit]">
-        Physical Room Name <span className="text-danger-strong">*</span></label>
+        <label htmlFor={`${uid}-physical-room-name`} className="min-w-0">
+        Physical Room Name<RequiredMark /></label>
         <InfoTooltip text="The venue room shared by every function listed below. Example: 'A-110-112'." />
         </div>
         <input id={`${uid}-physical-room-name`}
@@ -859,7 +859,7 @@ const RoomForm = ({
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label htmlFor={`${uid}-function-name`} className={labelClass}>Function Name <span className="text-danger-strong">*</span></label>
+                <label htmlFor={`${uid}-function-name`} className={labelClass}><span className="min-w-0">Function Name<RequiredMark /></span></label>
                 <input id={`${uid}-function-name`}
                   maxLength={200}
                   className={`${inputClass} ${errCls(entry.functionName)}`}
@@ -869,7 +869,7 @@ const RoomForm = ({
                 />
               </div>
               <div>
-                <label htmlFor={`${uid}-of-attendees`} className={labelClass}># of Attendees <span className="text-danger-strong">*</span></label>
+                <label htmlFor={`${uid}-of-attendees`} className={labelClass}><span className="min-w-0"># of Attendees<RequiredMark /></span></label>
                 <input id={`${uid}-of-attendees`}
                   type="number"
                   min={1}
@@ -898,7 +898,7 @@ const RoomForm = ({
                 <legend className="px-1 text-xs font-extrabold uppercase tracking-wide text-heading">Function schedule</legend>
                 <div className="grid gap-4 md:grid-cols-3">
                   <div>
-                    <label htmlFor={`${uid}-function-${functionIndex}-date`} className="mb-2 block text-xs font-bold uppercase tracking-wide text-body">Date <span className="text-danger-strong">*</span></label>
+                    <label htmlFor={`${uid}-function-${functionIndex}-date`} className="mb-2 block text-xs font-bold uppercase tracking-wide text-body">Date<RequiredMark /></label>
                     <GlobalDateInput
                       id={`${uid}-function-${functionIndex}-date`}
                       label={`Function ${functionIndex + 1} date`}
@@ -1121,8 +1121,8 @@ const RoomForm = ({
 
       <div>
         <div className={labelClass}>
-        <span id={`${uid}-yn-audio-system-required`} className="flex items-center gap-[inherit]">
-        Audio System Required? <span className="text-danger-strong">*</span></span>
+        <span id={`${uid}-yn-audio-system-required`} className="min-w-0">
+        Audio System Required?<RequiredMark /></span>
         <InfoTooltip text="Does this room need a full audio system (speakers, mixing, microphones)? Almost all production rooms require this. Select No only for spaces like a quiet VIP lounge with no programmed content." />
         </div>
         <YesNo
@@ -1288,8 +1288,8 @@ const RoomForm = ({
       {/* LED Wall */}
       <div>
         <div className={labelClass}>
-        <span id={`${uid}-yn-led-wall-required`} className="flex items-center gap-[inherit]">
-        LED Wall Required? <span className="text-danger-strong">*</span></span>
+        <span id={`${uid}-yn-led-wall-required`} className="min-w-0">
+        LED Wall Required?<RequiredMark /></span>
         <InfoTooltip text="Will this room use an LED video wall as the primary stage backdrop? LED walls deliver the highest visual impact but significantly increase budget. If No, screens will use projection or standard displays." />
         </div>
         <YesNo
@@ -1310,7 +1310,7 @@ const RoomForm = ({
           <div className={subPanelClass}>
             <p className={subPanelHeader}>LED Wall Specifications</p>
             <div className="mb-5 max-w-xs">
-              <label htmlFor={`${uid}-number-of-led-walls`} className={labelClass}>Number of LED Walls <span className="text-danger-strong">*</span></label>
+              <label htmlFor={`${uid}-number-of-led-walls`} className={labelClass}><span className="min-w-0">Number of LED Walls<RequiredMark /></span></label>
               <input id={`${uid}-number-of-led-walls`}
                 type="number"
                 min={1}
@@ -1334,24 +1334,24 @@ const RoomForm = ({
                   <p className="mb-4 text-sm font-bold text-heading">LED Wall {wallIndex + 1}</p>
                   <div className="mb-4 grid grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor={`${uid}-width-ft`} className={labelClass}>Width (ft) <span className="text-danger-strong">*</span></label>
+                      <label htmlFor={`${uid}-width-ft`} className={labelClass}><span className="min-w-0">Width (ft)<RequiredMark /></span></label>
                       <input id={`${uid}-width-ft`} type="number" min={0.1} step="any" className={`${inputClass} ${showErrors && !(Number(wall.width) > 0) ? "border-danger-strong" : ""}`} placeholder="e.g. 40" value={wall.width} onChange={(event) => updateLedWall(wallIndex, { width: event.target.value })} />
                     </div>
                     <div>
-                      <label htmlFor={`${uid}-height-ft`} className={labelClass}>Height (ft) <span className="text-danger-strong">*</span></label>
+                      <label htmlFor={`${uid}-height-ft`} className={labelClass}><span className="min-w-0">Height (ft)<RequiredMark /></span></label>
                       <input id={`${uid}-height-ft`} type="number" min={0.1} step="any" className={`${inputClass} ${showErrors && !(Number(wall.height) > 0) ? "border-danger-strong" : ""}`} placeholder="e.g. 15" value={wall.height} onChange={(event) => updateLedWall(wallIndex, { height: event.target.value })} />
                     </div>
                   </div>
                   <div className="mb-4 grid grid-cols-2 gap-4">
                     <div>
-                      <label id={`${uid}-shape-label`} className={labelClass}>Shape <span className="text-danger-strong">*</span></label>
+                      <label id={`${uid}-shape-label`} className={labelClass}><span className="min-w-0">Shape<RequiredMark /></span></label>
                       <GlobalSelect id={`${uid}-shape`} aria-labelledby={`${uid}-shape-label`} className={`${inputClass} ${showErrors && !wall.shape ? "border-danger-strong" : ""}`} value={wall.shape} onChange={(event) => updateLedWall(wallIndex, { shape: event.target.value })}>
                         <option value="">Select shape…</option>
                         <option>Flat / Straight</option><option>Curved</option><option>Multi-Panel / Segmented</option><option>Wraparound</option>
                       </GlobalSelect>
                     </div>
                     <div>
-                      <label id={`${uid}-pixel-pitch-label`} className={labelClass}>Pixel Pitch <span className="text-danger-strong">*</span></label>
+                      <label id={`${uid}-pixel-pitch-label`} className={labelClass}><span className="min-w-0">Pixel Pitch<RequiredMark /></span></label>
                       <GlobalSelect id={`${uid}-pixel-pitch`} aria-labelledby={`${uid}-pixel-pitch-label`} className={`${inputClass} ${showErrors && !wall.pixelPitch ? "border-danger-strong" : ""}`} value={wall.pixelPitch} onChange={(event) => updateLedWall(wallIndex, { pixelPitch: event.target.value })}>
                         <option value="">Select preference…</option>
                         <option>1.9mm or finer (Premium)</option><option>2.6mm (Standard)</option><option>3.9mm (Acceptable for distance)</option><option>Vendor Recommendation</option>
@@ -1359,7 +1359,7 @@ const RoomForm = ({
                     </div>
                   </div>
                   <div className="mb-4">
-                    <label id={`${uid}-switcher-processor-label`} className={labelClass}>Switcher / Processor <span className="text-danger-strong">*</span></label>
+                    <label id={`${uid}-switcher-processor-label`} className={labelClass}><span className="min-w-0">Switcher / Processor<RequiredMark /></span></label>
                     <GlobalSelect id={`${uid}-switcher-processor`} aria-labelledby={`${uid}-switcher-processor-label`} className={`${inputClass} ${showErrors && !wall.switcher ? "border-danger-strong" : ""}`} value={wall.switcher} onChange={(event) => updateLedWall(wallIndex, { switcher: event.target.value })}>
                       <option value="">Select preference…</option>
                       {LED_SWITCHER_OPTIONS.map((option) => <option key={option}>{option}</option>)}
@@ -1472,7 +1472,7 @@ const RoomForm = ({
                 {data.largeMonitorsOrScreenProjector.monitorSize === SCREEN_SIZE_OTHER && (
                   <div>
                     <label htmlFor={`${uid}-monitor-size-other`} className={`${labelClass} mt-0`}>
-                      Custom Monitor Size <span className="text-danger-strong">*</span>
+                      <span className="min-w-0">Custom Monitor Size<RequiredMark /></span>
                     </label>
                     <input
                       id={`${uid}-monitor-size-other`}
@@ -1525,7 +1525,7 @@ const RoomForm = ({
                 {data.largeMonitorsOrScreenProjector.screenSize === SCREEN_SIZE_OTHER && (
                   <div>
                     <label htmlFor={`${uid}-screen-size-other`} className={`${labelClass} mt-0`}>
-                      Custom Screen Size <span className="text-danger-strong">*</span>
+                      <span className="min-w-0">Custom Screen Size<RequiredMark /></span>
                     </label>
                     <input
                       id={`${uid}-screen-size-other`}
@@ -1559,7 +1559,7 @@ const RoomForm = ({
       {/* Video Format / Aspect Ratio */}
       <div>
         <p id={`${uid}-video-format-aspect-ratio-label`} className={labelClass}>
-          Video Format / Aspect Ratio <span className="text-danger-strong">*</span>
+          <span className="min-w-0">Video Format / Aspect Ratio<RequiredMark /></span>
           <InfoTooltip text="What video aspect ratio will source content be produced in? 16:9 HD is most common; 4K is preferred for LED walls and large screens; ultrawide and custom ratios require specialized content production." />
         </p>
         <div role="group" aria-labelledby={`${uid}-video-format-aspect-ratio-label`} className="flex flex-wrap gap-3">
@@ -1585,8 +1585,8 @@ const RoomForm = ({
       {/* Scenic Stage Design */}
       <div>
         <div className={labelClass}>
-        <span id={`${uid}-yn-scenic-stage-design-required`} className="flex items-center gap-[inherit]">
-        Scenic Stage Design Required? <span className="text-danger-strong">*</span></span>
+        <span id={`${uid}-yn-scenic-stage-design-required`} className="min-w-0">
+        Scenic Stage Design Required?<RequiredMark /></span>
         <InfoTooltip text="Do you need custom scenic elements built for the stage — set pieces, branded scenic walls, custom podium? Scenic adds production value but increases budget and load-in time. A producer call is recommended." />
         </div>
         <YesNo
@@ -1717,7 +1717,7 @@ const RoomForm = ({
         />
         {data.cameras.cameras === "Yes" && (
           <div className={subPanelClass}>
-            <p id={`${uid}-camera-planning-approach-label`} className={labelClass}>Camera Planning Approach <span className="text-danger-strong">*</span></p>
+            <p id={`${uid}-camera-planning-approach-label`} className={labelClass}><span className="min-w-0">Camera Planning Approach<RequiredMark /></span></p>
             <div role="group" aria-labelledby={`${uid}-camera-planning-approach-label`} className="flex flex-wrap gap-3">
               {[CAMERA_PLAN_SPECIFIC, CAMERA_PLAN_VENDOR_RECOMMENDATION].map((option) => (
                 <PillRadio
@@ -1741,7 +1741,7 @@ const RoomForm = ({
             {data.cameras.cameraPlanMode === CAMERA_PLAN_SPECIFIC && (
               <div className="mt-4 space-y-4">
                 <div>
-                  <label id={`${uid}-camera-type-label`} className={labelClass}>Camera Type <span className="text-danger-strong">*</span></label>
+                  <label id={`${uid}-camera-type-label`} className={labelClass}><span className="min-w-0">Camera Type<RequiredMark /></span></label>
                   <GlobalSelect id={`${uid}-camera-type`} aria-labelledby={`${uid}-camera-type-label`}
                     className={inputClass}
                     value={data.cameras.cameraType}
@@ -1760,13 +1760,13 @@ const RoomForm = ({
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   {[CAMERA_TYPE_PTZ, CAMERA_TYPE_BOTH].includes(data.cameras.cameraType) && (
-                    <div><label htmlFor={`${uid}-ptz-quantity`} className={labelClass}>PTZ Quantity <span className="text-danger-strong">*</span></label><input id={`${uid}-ptz-quantity`} type="number" min={1} className={inputClass} value={data.cameras.ptzCameraQty} onChange={(event) => onChange({ cameras: { ...data.cameras, ptzCameraQty: event.target.value } })} /></div>
+                    <div><label htmlFor={`${uid}-ptz-quantity`} className={labelClass}><span className="min-w-0">PTZ Quantity<RequiredMark /></span></label><input id={`${uid}-ptz-quantity`} type="number" min={1} className={inputClass} value={data.cameras.ptzCameraQty} onChange={(event) => onChange({ cameras: { ...data.cameras, ptzCameraQty: event.target.value } })} /></div>
                   )}
                   {[CAMERA_TYPE_STUDIO, CAMERA_TYPE_BOTH].includes(data.cameras.cameraType) && (
-                    <div><label htmlFor={`${uid}-studio-broadcast-quantity`} className={labelClass}>Studio / Broadcast Quantity <span className="text-danger-strong">*</span></label><input id={`${uid}-studio-broadcast-quantity`} type="number" min={1} className={inputClass} value={data.cameras.studioCameraQty} onChange={(event) => onChange({ cameras: { ...data.cameras, studioCameraQty: event.target.value } })} /></div>
+                    <div><label htmlFor={`${uid}-studio-broadcast-quantity`} className={labelClass}><span className="min-w-0">Studio / Broadcast Quantity<RequiredMark /></span></label><input id={`${uid}-studio-broadcast-quantity`} type="number" min={1} className={inputClass} value={data.cameras.studioCameraQty} onChange={(event) => onChange({ cameras: { ...data.cameras, studioCameraQty: event.target.value } })} /></div>
                   )}
                   {data.cameras.cameraType === CAMERA_TYPE_OTHER && (
-                    <><div><label htmlFor={`${uid}-other-camera-type`} className={labelClass}>Other Camera Type <span className="text-danger-strong">*</span></label><input id={`${uid}-other-camera-type`} className={inputClass} value={data.cameras.otherCameraType} onChange={(event) => onChange({ cameras: { ...data.cameras, otherCameraType: event.target.value } })} /></div><div><label htmlFor={`${uid}-quantity-2`} className={labelClass}>Quantity <span className="text-danger-strong">*</span></label><input id={`${uid}-quantity-2`} type="number" min={1} className={inputClass} value={data.cameras.otherCameraQty} onChange={(event) => onChange({ cameras: { ...data.cameras, otherCameraQty: event.target.value } })} /></div></>
+                    <><div><label htmlFor={`${uid}-other-camera-type`} className={labelClass}><span className="min-w-0">Other Camera Type<RequiredMark /></span></label><input id={`${uid}-other-camera-type`} className={inputClass} value={data.cameras.otherCameraType} onChange={(event) => onChange({ cameras: { ...data.cameras, otherCameraType: event.target.value } })} /></div><div><label htmlFor={`${uid}-quantity-2`} className={labelClass}><span className="min-w-0">Quantity<RequiredMark /></span></label><input id={`${uid}-quantity-2`} type="number" min={1} className={inputClass} value={data.cameras.otherCameraQty} onChange={(event) => onChange({ cameras: { ...data.cameras, otherCameraQty: event.target.value } })} /></div></>
                   )}
                 </div>
                 {cameraPlanTotal(data.cameras) > 0 && <p className="text-xs font-semibold text-action">Derived total: {cameraPlanTotal(data.cameras)} camera(s)</p>}
@@ -1898,7 +1898,7 @@ const RoomForm = ({
 
       <div>
         <p id={`${uid}-lighting-requirements-label`} className={labelClass}>
-          Lighting Requirements <span className="text-danger-strong">*</span>
+          <span className="min-w-0">Lighting Requirements<RequiredMark /></span>
           <InfoTooltip text="Select all lighting types needed. Backlighting and audience lighting are essential if you have cameras and IMAG. Moving lights add energy but require a Lighting Director (L1) on crew." />
         </p>
         <p className="mb-3 text-xs text-muted normal-case">
@@ -1935,8 +1935,8 @@ const RoomForm = ({
 
       <div>
         <div className={labelClass}>
-        <span id={`${uid}-yn-confidence-monitors-required`} className="flex items-center gap-[inherit]">
-        Confidence Monitors Required? <span className="text-danger-strong">*</span></span>
+        <span id={`${uid}-yn-confidence-monitors-required`} className="min-w-0">
+        Confidence Monitors Required?<RequiredMark /></span>
         <InfoTooltip text="Confidence monitors are screens on the front of stage facing presenters, showing their slides and/or notes. Standard for any event with prepared keynote presentations." />
         </div>
         <YesNo
@@ -2030,8 +2030,8 @@ const RoomForm = ({
 
       <div>
         <div className={labelClass}>
-        <span id={`${uid}-yn-teleprompter-required`} className="flex items-center gap-[inherit]">
-        Teleprompter Required? <span className="text-danger-strong">*</span></span>
+        <span id={`${uid}-yn-teleprompter-required`} className="min-w-0">
+        Teleprompter Required?<RequiredMark /></span>
         <InfoTooltip text="Will any speakers use a teleprompter (scrolling script on glass panels)? Common for CEOs, scripted keynotes, and broadcast-quality productions. Requires a dedicated teleprompter operator." />
         </div>
         <YesNo
@@ -2127,7 +2127,7 @@ const RoomForm = ({
         }`}
       >
         <p id={`${uid}-show-crew-needed-label`} className={labelClass}>
-          Show Crew Needed <span className="text-danger-strong">*</span>
+          <span className="min-w-0">Show Crew Needed<RequiredMark /></span>
           <InfoTooltip text="Select all technical crew roles needed for this room. Each role generates a line item in the Show Crew callout bar. Teleprompter Operators and Breakout Room Managers route to the Special Note box." />
         </p>
         <p className="mb-3 text-xs text-muted normal-case">
@@ -2606,7 +2606,7 @@ const RoomAndProductionStep = ({
       <div className="px-6 pt-6">
         <div className="mb-6 rounded-md border border-line p-5">
           <p id="room-number-of-event-rooms-label" className={labelClass}>
-            Number of Event Rooms <span className="text-danger-strong">*</span>
+            <span className="min-w-0">Number of Event Rooms<RequiredMark /></span>
             <InfoTooltip text="How many separate rooms require AV production? Each room gets its own specification module below. Example: 1 General Session + 1 Breakout + 1 VIP Lounge = 3 rooms." />
           </p>
           <div role="group" aria-labelledby="room-number-of-event-rooms-label" className="flex items-center gap-3">

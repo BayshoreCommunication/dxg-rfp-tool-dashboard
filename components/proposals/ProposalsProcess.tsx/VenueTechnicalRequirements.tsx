@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import type { ProposalSettings, VenueTechnicalData } from "../AddNewProposal";
-import { InfoTooltip, PillCheckbox, toggleItem } from "./shared";
+import { InfoTooltip, PillCheckbox, toggleItem, RequiredMark } from "./shared";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { STANDALONE_VIDEO_RECORDING_STEP_ENABLED } from "@/lib/proposals/proposalExperience";
 
@@ -313,8 +313,8 @@ const VenueTechnicalRequirements = ({
 
         <div className="mb-6">
           <div className={labelClass}>
-          <span id="venue-tech-rigging-required-label" className="flex items-center gap-[inherit]">
-          Rigging Required? <span className="text-danger-strong">*</span></span>
+          <span id="venue-tech-rigging-required-label" className="min-w-0">
+          Rigging Required?<RequiredMark /></span>
           <InfoTooltip text="Flown elements include speakers, lighting trusses, LED walls, or screens suspended from the ceiling. Most venues require certified riggers for any overhead load." />
           </div>
           <YesNo
@@ -382,8 +382,8 @@ const VenueTechnicalRequirements = ({
 
         <div className="mb-6">
           <div className={labelClass}>
-          <span id="venue-tech-power-drops-required-label" className="flex items-center gap-[inherit]">
-          Power Drops Required? <span className="text-danger-strong">*</span></span>
+          <span id="venue-tech-power-drops-required-label" className="min-w-0">
+          Power Drops Required?<RequiredMark /></span>
           <InfoTooltip text="Dedicated drops provide isolated electrical circuits for AV equipment, preventing interference and tripped breakers from shared venue power." />
           </div>
           <YesNo
@@ -449,7 +449,7 @@ const VenueTechnicalRequirements = ({
 
         <div className="mb-6">
           <p id="venue-tech-wireless-internet-required-label" className={labelClass}>
-            Wireless Internet Required? <span className="text-danger-strong">*</span>
+            <span className="min-w-0">Wireless Internet Required?<RequiredMark /></span>
             <InfoTooltip text="Indicates whether WiFi coverage is needed for attendees, crew, or AV systems. Required for live polling, digital Q&A, event apps, and streaming encoders." />
           </p>
           <YesNo

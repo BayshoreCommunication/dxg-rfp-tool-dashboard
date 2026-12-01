@@ -43,7 +43,7 @@ describe("BudgetProposalPreferences accessibility wiring", () => {
     expect(screen.getByRole("group", { name: /Estimated AV Budget Range/ })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /Investment Flexibility/ })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /Proposal Format Requested/ })).toBeInTheDocument();
-    for (const name of [/Will Vendors Be Given an Opportunity/, /Competitive Bid/, /Setup a call with an RFPilot producer/]) {
+    for (const name of [/Will Vendors Be Given an Opportunity/, /Competitive Bid/, /Would you like a call with an RFPilot producer/]) {
       expect(screen.getByRole("group", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("combobox", { name: /How did you hear about this tool/ })).toBeInTheDocument();

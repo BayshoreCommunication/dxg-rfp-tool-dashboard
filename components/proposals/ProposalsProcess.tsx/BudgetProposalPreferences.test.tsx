@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import BudgetProposalPreferences from "./BudgetProposalPreferences";
@@ -131,17 +131,33 @@ describe("evaluation weightings", () => {
 });
 
 describe("producer consultation guidance", () => {
-  test("explains the value of a producer call before venue contracting", () => {
-    renderStep(budget());
-
-    const fieldLabel = screen.getByText(
-      /Setup a call with an RFPilot producer helps clarify requirements, improve vendor responses, and advise on negotiation tactics with venues prior to signing an agreement\?/i,
-    ).closest("label");
-    expect(fieldLabel).not.toBeNull();
+  test("asks for a producer call in a full sentence and marks it required right after the text", () => {
+    renderStep(budget(), jest.fn(), {});
+    const fieldLabel = document.getElementById("budget-producer-call-label");
+    expect(fieldLabel).toHaveTextContent(
+      "Would you like a call with an RFPilot producer? It helps clarify requirements, improve vendor responses, and plan negotiation with venues before you sign an agreement.",
+    );
     expect(fieldLabel?.closest("[data-assistant-field-key]")).toHaveAttribute(
       "data-assistant-field-key",
       "/content/budgetPreferences/producerCallRequested",
     );
+    // The star is the label's last inline child, not a separate flex item
+    // floating at the row's edge, and it is decorative for screen readers.
+    expect(fieldLabel).not.toHaveClass("flex");
+    expect(fieldLabel).not.toHaveClass("uppercase");
+    const star = within(fieldLabel as HTMLElement).getByText("*");
+    expect(star).toHaveAttribute("aria-hidden", "true");
+    expect(star.previousSibling?.textContent).toMatch(/agreement\.$/);
+    expect(screen.getByRole("group", { name: /Would you like a call with an RFPilot producer\?.*\(required\)/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Setup a call/)).not.toBeInTheDocument();
+  });
+
+  test("required labels keep the star inline with the label text", () => {
+    renderStep(budget());
+    const label = document.getElementById("budget-estimated-av-budget-range-label") as HTMLElement;
+    const star = within(label).getByText("*");
+    expect(star.parentElement).toHaveClass("min-w-0");
+    expect(star.parentElement).toHaveTextContent(/^Estimated AV Budget Range\* \(required\)$/);
   });
 });
 

@@ -11,7 +11,7 @@ import {
   type ProcurementTimelineDateField,
   type ProposalExperienceMode,
 } from "@/lib/proposals/proposalExperience";
-import { InfoTooltip, toggleItem } from "./shared";
+import { InfoTooltip, toggleItem, RequiredMark } from "./shared";
 
 /* ─── Style constants ─── */
 const labelClass =
@@ -495,7 +495,7 @@ const BudgetProposalPreferences = ({
         {/* Field 1 — Budget Tier Cards */}
         <div className="mb-6">
           <p id="budget-estimated-av-budget-range-label" className={labelClass}>
-            Estimated AV Budget Range <span className="text-danger-strong">*</span>
+            <span className="min-w-0">Estimated AV Budget Range<RequiredMark /></span>
             <InfoTooltip text="Select the range that best represents your total AV and production budget across all rooms, all days — including gear, labor, freight, and expendables. If unsure, select 'Not Yet Determined' and we'll help establish a realistic range." />
           </p>
 
@@ -593,7 +593,7 @@ const BudgetProposalPreferences = ({
 
         <div className="mb-6">
           <p id="budget-proposal-format-requested-label" className={labelClass}>
-            Proposal Format Requested <span className="text-danger-strong">*</span>
+            <span className="min-w-0">Proposal Format Requested<RequiredMark /></span>
             <InfoTooltip text="Select everything you want included in vendor proposals. At least one selection is required. 'Itemized Gear List' + 'All-In Total' together give you the most flexibility to compare vendors." />
           </p>
 
@@ -877,8 +877,8 @@ const BudgetProposalPreferences = ({
         <div className="mb-6 grid grid-cols-2 gap-5">
           <div>
             <div className={labelClass}>
-            <span className="flex items-center gap-[inherit]">
-            Vendor Questions Due <span className="text-danger-strong">*</span></span>
+            <span className="min-w-0">
+            Vendor Questions Due<RequiredMark /></span>
             <InfoTooltip text="The deadline for vendors to submit clarifying questions about the proposal." />
             </div>
             <GlobalDateInput
@@ -901,8 +901,8 @@ const BudgetProposalPreferences = ({
           </div>
           <div>
             <div className={labelClass}>
-            <span className="flex items-center gap-[inherit]">
-            Response to Vendor Questions <span className="text-danger-strong">*</span></span>
+            <span className="min-w-0">
+            Response to Vendor Questions<RequiredMark /></span>
             <InfoTooltip text="The date by which you'll respond to vendor questions submitted above." />
             </div>
             <GlobalDateInput
@@ -929,8 +929,8 @@ const BudgetProposalPreferences = ({
         <div className="mb-6 grid grid-cols-2 gap-5">
           <div>
             <div className={labelClass}>
-            <span className="flex items-center gap-[inherit]">
-            Proposal Submission Due <span className="text-danger-strong">*</span></span>
+            <span className="min-w-0">
+            Proposal Submission Due<RequiredMark /></span>
             <InfoTooltip text="The deadline for vendors to submit their completed proposals." />
             </div>
             <GlobalDateInput
@@ -958,8 +958,8 @@ const BudgetProposalPreferences = ({
           </div>
           <div>
             <div className={labelClass}>
-            <span className="flex items-center gap-[inherit]">
-            Shortlist Notification <span className="text-danger-strong">*</span></span>
+            <span className="min-w-0">
+            Shortlist Notification<RequiredMark /></span>
             <InfoTooltip text="The date by which shortlisted vendors will be notified." />
             </div>
             <GlobalDateInput
@@ -985,9 +985,8 @@ const BudgetProposalPreferences = ({
         {/* Vendor Presentation Opportunity */}
         <div className="mb-6">
           <div className={labelClass}>
-          <span id="budget-will-vendors-be-given-an-opportu-label" className="flex items-center gap-[inherit]">
-          Will Vendors Be Given an Opportunity to Present if Shortlisted?{" "}
-          <span className="text-danger-strong">*</span></span>
+          <span id="budget-will-vendors-be-given-an-opportu-label" className="min-w-0">
+          Will Vendors Be Given an Opportunity to Present if Shortlisted?<RequiredMark /></span>
           <InfoTooltip text="If yes, shortlisted vendors will be invited to present their proposal before final selection." />
           </div>
           <YesNo
@@ -1006,7 +1005,7 @@ const BudgetProposalPreferences = ({
           {safeData.vendorPresentationOpportunity === "YES" && (
             <div className={subPanelClass}>
               <label className={`${labelClass} mt-0`}>
-                Presentation Date <span className="text-danger-strong">*</span>
+                <span className="min-w-0">Presentation Date<RequiredMark /></span>
               </label>
               <div className="max-w-60">
                 <GlobalDateInput
@@ -1034,8 +1033,8 @@ const BudgetProposalPreferences = ({
         {/* Vendor Selection */}
         <div className="mb-6">
           <div className={labelClass}>
-          <span className="flex items-center gap-[inherit]">
-          Vendor Selection <span className="text-danger-strong">*</span></span>
+          <span className="min-w-0">
+          Vendor Selection<RequiredMark /></span>
           <InfoTooltip text="The date by which the vendor will be selected." />
           </div>
           <div className="max-w-60">
@@ -1128,8 +1127,10 @@ const BudgetProposalPreferences = ({
           className="mb-6"
           data-assistant-field-key="/content/budgetPreferences/producerCallRequested"
         >
-          <label id="budget-producer-call-label" className={labelClass}>
-            Setup a call with an RFPilot producer helps clarify requirements, improve vendor responses, and advise on negotiation tactics with venues prior to signing an agreement? <span className="text-danger-strong">*</span>
+          {/* A full question, so it reads in sentence case rather than the
+              all-caps short-label style; the required star follows the text. */}
+          <label id="budget-producer-call-label" className="mb-2 block text-sm font-bold text-heading">
+            Would you like a call with an RFPilot producer? It helps clarify requirements, improve vendor responses, and plan negotiation with venues before you sign an agreement.<RequiredMark />
           </label>
           <YesNo
             labelledBy="budget-producer-call-label"
@@ -1157,8 +1158,8 @@ const BudgetProposalPreferences = ({
 
         <div className="mb-6">
           <div className={labelClass}>
-          <span id="budget-how-did-you-hear-about-this-tool-label" className="flex items-center gap-[inherit]">
-          How did you hear about this tool? <span className="text-danger-strong">*</span></span>
+          <span id="budget-how-did-you-hear-about-this-tool-label" className="min-w-0">
+          How did you hear about this tool?<RequiredMark /></span>
           <InfoTooltip text="Helps us understand where our clients are finding us so we can improve outreach and support." />
           </div>
           <SelectField

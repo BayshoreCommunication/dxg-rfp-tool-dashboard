@@ -2,7 +2,7 @@
 import { US_STATES as US_STATE_OPTIONS } from "@/lib/usStates";
 import GlobalDateTimeInput from "@/components/shared/GlobalDateTimeInput";
 import GlobalSelect from "@/components/shared/GlobalSelect";
-import { InfoTooltip, PillCheckbox, toggleItem } from "./shared";
+import { InfoTooltip, PillCheckbox, toggleItem, RequiredMark } from "./shared";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { ProposalExperienceMode } from "@/lib/proposals/proposalExperience";
 import { useRef } from "react";
@@ -432,8 +432,8 @@ const VenueScheduleStep = ({
           {/* Venue Name */}
           <div className="mb-5">
             <div className={labelClass}>
-            <label htmlFor="venue-schedule-venue-name" className="flex items-center gap-[inherit]">
-            Venue Name <span className="text-danger-strong">*</span></label>
+            <label htmlFor="venue-schedule-venue-name" className="min-w-0">
+            Venue Name<RequiredMark /></label>
             <InfoTooltip text="Full official name of the venue as it appears on the venue's website or contract. Appears on the cover subtitle, Section 1 Scope Overview, Section 6 Venue row, and the union note callout." />
             </div>
             <input id="venue-schedule-venue-name"
@@ -459,8 +459,8 @@ const VenueScheduleStep = ({
           <div className="mb-5 grid grid-cols-2 gap-5">
             <div>
               <div className={labelClass}>
-              <label id="venue-schedule-state-label" className="flex items-center gap-[inherit]">
-              State <span className="text-danger-strong">*</span></label>
+              <label id="venue-schedule-state-label" className="min-w-0">
+              State<RequiredMark /></label>
               <InfoTooltip text="State or region. Used for jurisdiction context, union market detection, and time zone auto-detection. Selecting a state automatically suggests the correct time zone below." />
               </div>
               <GlobalSelect id="venue-schedule-state"
@@ -480,8 +480,8 @@ const VenueScheduleStep = ({
             </div>
             <div>
               <div className={labelClass}>
-              <label htmlFor="venue-schedule-city" className="flex items-center gap-[inherit]">
-              City <span className="text-danger-strong">*</span></label>
+              <label htmlFor="venue-schedule-city" className="min-w-0">
+              City<RequiredMark /></label>
               <InfoTooltip text="The city where the venue is located. Compared against 20 known union markets to trigger the union jurisdiction advisory banner." />
               </div>
               <input id="venue-schedule-city"
@@ -515,8 +515,8 @@ const VenueScheduleStep = ({
           <div className="mb-5 grid grid-cols-2 gap-5">
             <div>
               <div className={labelClass}>
-              <label id="venue-schedule-venue-type-label" className="flex items-center gap-[inherit]">
-              Venue Type <span className="text-danger-strong">*</span></label>
+              <label id="venue-schedule-venue-type-label" className="min-w-0">
+              Venue Type<RequiredMark /></label>
               <InfoTooltip text="Convention centers and arenas typically have union labor requirements; hotels and resorts vary. Helps vendors gauge infrastructure and labor expectations." />
               </div>
               <GlobalSelect id="venue-schedule-venue-type" aria-labelledby="venue-schedule-venue-type-label"
@@ -535,8 +535,8 @@ const VenueScheduleStep = ({
             </div>
             <div>
               <div className={labelClass}>
-              <label id="venue-schedule-venue-confirmed-status-label" className="flex items-center gap-[inherit]">
-              Venue Confirmed Status <span className="text-danger-strong">*</span></label>
+              <label id="venue-schedule-venue-confirmed-status-label" className="min-w-0">
+              Venue Confirmed Status<RequiredMark /></label>
               <InfoTooltip text="Is your venue locked in? Vendors use this to gauge how firmly location specs can be relied upon. Unconfirmed venues may surface as a flag chip on the cover." />
               </div>
               <GlobalSelect id="venue-schedule-venue-confirmed-status" aria-labelledby="venue-schedule-venue-confirmed-status-label"
@@ -575,8 +575,8 @@ const VenueScheduleStep = ({
             </div>
             <div>
               <div className={labelClass}>
-              <label id="venue-schedule-time-zone-label" className="flex items-center gap-[inherit]">
-              Time Zone <span className="text-danger-strong">*</span></label>
+              <label id="venue-schedule-time-zone-label" className="min-w-0">
+              Time Zone<RequiredMark /></label>
               <InfoTooltip text="Time zone of the venue. Appended to all times in the Section 1 timeline, Section 9 proposal deadline, and venue section. Auto-detected when you select a state above." />
               </div>
               <GlobalSelect id="venue-schedule-time-zone"
@@ -616,8 +616,7 @@ const VenueScheduleStep = ({
 
           <div className="mb-5">
             <p id="venue-schedule-does-your-contract-with-the-venue-requir-label" className={labelClass}>
-              Does Your Contract With the Venue Require You to Use Union, Teamster, or In-House Labor?{" "}
-              <span className="text-danger-strong">*</span>
+              <span className="min-w-0">Does Your Contract With the Venue Require You to Use Union, Teamster, or In-House Labor?<RequiredMark /></span>
               <InfoTooltip text="Some venue contracts mandate certified union AV technicians (IATSE, IBEW), Teamsters, or in-house labor for certain tasks. This triggers jurisdiction fields and adds a compliance note to Section 6, alerting vendors to budget union minimums and call times. If unsure, contact your venue's event services team." />
             </p>
             <div role="group" aria-labelledby="venue-schedule-does-your-contract-with-the-venue-requir-label" className="flex gap-3">
@@ -730,8 +729,8 @@ const VenueScheduleStep = ({
           <div className="mb-5 grid grid-cols-2 gap-5">
             <div>
               <div className={labelClass}>
-              <span className="flex items-center gap-[inherit]">
-              Load-In Date &amp; Time <span className="text-danger-strong">*</span></span>
+              <span className="min-w-0">
+              Load-In Date &amp; Time<RequiredMark /></span>
               <InfoTooltip text="When does your AV team have access to begin load-in? Confirm with the venue — this is the earliest you can start setup, not the show start. Typical load-in is 1–3 days before show day for large events." />
               </div>
               <GlobalDateTimeInput
@@ -812,8 +811,8 @@ const VenueScheduleStep = ({
           <div className="mb-5 grid grid-cols-2 gap-5">
             <div>
               <div className={labelClass}>
-              <label id="venue-schedule-show-start-date-time-label" className="flex items-center gap-[inherit]">
-              Show Start Date &amp; Time <span className="text-danger-strong">*</span></label>
+              <label id="venue-schedule-show-start-date-time-label" className="min-w-0">
+              Show Start Date &amp; Time<RequiredMark /></label>
               <InfoTooltip text="When does the show/general session officially begin? Populates the Section 1 timeline and is used to calculate overall production runtime alongside Show End." />
               </div>
               <GlobalDateTimeInput id="venue-schedule-show-start-date-time" ariaLabelledBy="venue-schedule-show-start-date-time-label"
@@ -844,8 +843,8 @@ const VenueScheduleStep = ({
 
             <div>
               <div className={labelClass}>
-              <label id="venue-schedule-show-end-date-time-label" className="flex items-center gap-[inherit]">
-              Show End Date &amp; Time <span className="text-danger-strong">*</span></label>
+              <label id="venue-schedule-show-end-date-time-label" className="min-w-0">
+              Show End Date &amp; Time<RequiredMark /></label>
               <InfoTooltip text="When does the show/general session officially end? Must be on or after Show Start. Populates the Section 1 timeline and marks the end of live production." />
               </div>
               <GlobalDateTimeInput id="venue-schedule-show-end-date-time" ariaLabelledBy="venue-schedule-show-end-date-time-label"
@@ -879,8 +878,8 @@ const VenueScheduleStep = ({
           <div className="mb-5 grid grid-cols-2 gap-5">
             <div>
               <div className={labelClass}>
-              <label id="venue-schedule-strike-date-time-label" className="flex items-center gap-[inherit]">
-              Strike Date &amp; Time <span className="text-danger-strong">*</span></label>
+              <label id="venue-schedule-strike-date-time-label" className="min-w-0">
+              Strike Date &amp; Time<RequiredMark /></label>
               <InfoTooltip text="When must all equipment be fully removed from the venue? This is your final load-out deadline per the venue contract — typically the same evening as final show day or early next morning. Union venues may have strict overtime rules after the contracted strike window." />
               </div>
               <GlobalDateTimeInput id="venue-schedule-strike-date-time" ariaLabelledBy="venue-schedule-strike-date-time-label"
