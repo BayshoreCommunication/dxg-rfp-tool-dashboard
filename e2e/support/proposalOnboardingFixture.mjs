@@ -5,13 +5,19 @@ const proposalId = 'cccccccccccccccccccccccc';
 const sourceId = '11111111-1111-4111-8111-111111111111';
 const stamp = () => new Date().toISOString();
 let state;
-const reset = () => { state = { messages: [], scan: 'scanning', uploaded: false, name: 'brief.txt', requests: [], uploadCount: 0, eventName: 'Untitled proposal', delays: {}, puts: [], failPuts: 0, putDelay: 0 }; };
+const reset = () => { state = { messages: [], scan: 'scanning', uploaded: false, name: 'brief.txt', requests: [], uploadCount: 0, eventName: 'Untitled proposal', delays: {}, puts: [], failPuts: 0, putDelay: 0, patches: [] }; };
 reset();
 const json = (res, data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(data)); };
 const body = async req => { const chunks = []; for await (const chunk of req) chunks.push(chunk); return JSON.parse(Buffer.concat(chunks).toString() || '{}'); };
 const source = () => ({ id: sourceId, status: state.scan, confidentiality: 'non_confidential', originalFilename: state.name, createdAt: stamp(), origin: 'upload' });
 const question = (path, prompt, type = 'text') => ({ id: `q-${path}`, code: `field:${path}`, severity: 'question', paths: [`/content/event/${path}`], prompt, status: 'open', impact: 'scope', answerType: type, options: [] });
 const message = overrides => ({ id: crypto.randomUUID(), ordinal: state.messages.length + 1, role: 'assistant', kind: 'note', content: '', intent: null, runType: null, runId: null, jobId: null, status: 'complete', createdAt: stamp(), attachments: [], ...overrides });
+const usPlaces = [
+  { city: 'Chicago', state: 'IL', stateName: 'Illinois' },
+  { city: 'Springfield', state: 'IL', stateName: 'Illinois' },
+  { city: 'Springfield', state: 'MA', stateName: 'Massachusetts' },
+  { city: 'Springfield', state: 'MO', stateName: 'Missouri' },
+];
 const job = () => ({ id: sourceId, type: 'source_scan', status: state.scan === 'ready' ? 'succeeded' : state.scan === 'failed' ? 'failed' : 'running', progress: 0, createdAt: stamp(), updatedAt: stamp() });
 
 export async function handleProposalOnboarding(req, res, url) {
@@ -63,7 +69,29 @@ export async function handleProposalOnboarding(req, res, url) {
     state.puts.push({ failed: false, payload });
     json(res, { message: 'Proposal updated', data: { _id: proposalId, version: 2, isDraft: payload.isDraft ?? true, status: payload.status ?? 'unsubmitted', event: payload.event ?? { eventName: state.eventName } } }); return true;
   }
+  // A tiny slice of the US places list: enough for a city that exists in
+  // several states (Springfield) and one that exists in one (Chicago).
+  if (path === '/api/v1/locations/us-cities') {
+    const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+    const suggestions = usPlaces.filter(place => q.length >= 2 && place.city.toLowerCase().startsWith(q));
+    const states = usPlaces.filter(place => place.city.toLowerCase() === q).map(place => place.state);
+    json(res, { data: { suggestions, states } }); return true;
+  }
   const base = `/api/v1/proposals/${proposalId}`;
+  const answered = path.match(new RegExp(`^${base}/conversation/questions/([^/]+)$`));
+  if (answered && req.method === 'PATCH') {
+    const input = await body(req); state.patches.push({ questionId: decodeURIComponent(answered[1]), ...input });
+    const target = (state.questions ?? []).find(item => item.id === decodeURIComponent(answered[1]));
+    if (target) {
+      target.status = input.status;
+      if (input.answer && typeof input.answer === 'object') target.reviewAnswer = `${input.answer.city}, ${input.answer.state}`;
+    }
+    const appliedFields = input.answer && typeof input.answer === 'object'
+      ? [{ path: '/content/venueSchedule/venueCity', mongoPath: 'venueSchedule.venueCity', value: input.answer.city },
+        { path: '/content/venueSchedule/venueState', mongoPath: 'venueSchedule.venueState', value: input.answer.state }]
+      : [];
+    json(res, { data: { id: decodeURIComponent(answered[1]), status: input.status, answeredMessageId: null, appliedField: appliedFields[0] ?? null, appliedFields } }); return true;
+  }
   if (path === `${base}/sources/upload-session`) {
     const input = await body(req); state.name = input.filename;
     await new Promise(resolve => setTimeout(resolve, state.delays.upload ?? 0));
