@@ -65,9 +65,12 @@ export type ProposalDraft = {
   gaps: Array<{ code: string; paths: string[] }>;
   regenerations: ProposalDraftRegeneration[];
   proposalMutation: false;
+  /** Whether this environment serves the download. Absent (older API) means off. */
+  exportEnabled: boolean;
 };
 const normalizeDraft = (raw: ProposalDraft): ProposalDraft => ({
   ...raw,
+  exportEnabled: raw.exportEnabled === true,
   sections: (raw.sections ?? []).map((s) => ({
     ...s,
     decision:

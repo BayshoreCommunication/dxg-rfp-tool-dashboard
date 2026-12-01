@@ -15,6 +15,7 @@ import { getDurableJob } from "@/app/actions/durableJobs";
 import { nextPollDelay } from "@/lib/asyncOperations";
 import { proposalFieldLabel } from "@/lib/proposals/proposalFieldLabel";
 import AiRunEvidence from "./AiRunEvidence";
+import ExportDownloadButton from "@/components/exports/ExportDownloadButton";
 
 type Overlay = {
   runId: string;
@@ -361,6 +362,14 @@ export default function ProposalDraftPanel({
         <div className="mt-5 space-y-4">
           <AiRunEvidence run={draft.run} />
           {(() => {
+            // The download is offered only where this environment serves it;
+            // otherwise a click landed on a raw 503 JSON page.
+            if (!draft.exportEnabled)
+              return (
+                <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                  Downloading the proposal isn&apos;t available yet.
+                </p>
+              );
             // Only accepted sections are exported, so the control says so
             // rather than letting the planner discover it from a 409.
             const acceptedCount = draft.sections.filter(
@@ -368,17 +377,24 @@ export default function ProposalDraftPanel({
             ).length;
             return (
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <a
-                  href={
-                    acceptedCount
-                      ? `/api/proposals/${encodeURIComponent(proposalId)}/draft-export`
-                      : undefined
-                  }
-                  aria-disabled={acceptedCount === 0}
-                  className={`rounded px-4 py-2 text-sm font-semibold ${acceptedCount ? "bg-[#087f69] text-white" : "pointer-events-none bg-slate-200 text-slate-500"}`}
-                >
-                  Download proposal
-                </a>
+                {acceptedCount ? (
+                  <ExportDownloadButton
+                    href={`/api/proposals/${encodeURIComponent(proposalId)}/draft-export`}
+                    filename="proposal-rfp.html"
+                    onError={setError}
+                    className="rounded bg-[#087f69] px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    Download proposal
+                  </ExportDownloadButton>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className="rounded bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-500"
+                  >
+                    Download proposal
+                  </button>
+                )}
                 <p className="text-xs text-slate-600">
                   {acceptedCount
                     ? `${acceptedCount} accepted section${acceptedCount === 1 ? "" : "s"} will be included. Rejected and undecided sections are left out.`

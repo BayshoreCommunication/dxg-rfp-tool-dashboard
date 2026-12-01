@@ -43,6 +43,14 @@ const load = async (data: unknown) => {
 };
 
 describe("investment guidance normalizer", () => {
+  test("the download is off unless the API says the export is served", async () => {
+    // An API that predates the flag must not bring back a button that leads to
+    // a raw 503 page.
+    expect((await load(baseReport)).exportEnabled).toBe(false);
+    expect((await load({ ...baseReport, exportEnabled: "true" })).exportEnabled).toBe(false);
+    expect((await load({ ...baseReport, exportEnabled: true })).exportEnabled).toBe(true);
+  });
+
   test("a legacy report without the engine v2 fields degrades to null / empty", async () => {
     const report = await load(baseReport);
     expect(report.confidence).toBeNull();

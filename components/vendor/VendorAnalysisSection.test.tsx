@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import VendorAnalysisSection from "./VendorAnalysisSection";
 import {
   createVendorAnalysisJobAction,
@@ -88,6 +88,7 @@ const completedRun: VendorAnalysisResult = {
     { fragmentId: "vendor-fragment-0", origin: "message", excerpt: "We are available on those dates." },
     { fragmentId: "vendor-fragment-1", origin: "RFPilot/vendor-responses-private/x/rig-notes.pdf", excerpt: "Rigging handled by house crew." },
   ],
+  exportEnabled: true,
 };
 
 beforeAll(() => {
@@ -158,26 +159,46 @@ describe("VendorAnalysisSection", () => {
   });
 
   test("the review can be downloaded, scoped to its proposal", async () => {
-    mockedLatest.mockResolvedValue({ success: true, data: completedRun });
-    render(<VendorAnalysisSection responseId={responseId} proposalId={proposalId} />);
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      headers: new Headers(),
+      text: async () => JSON.stringify({ title: "Vendor analysis run was not found.", code: "ANALYSIS_RUN_NOT_FOUND" }),
+    }) as unknown as typeof fetch;
+    try {
+      mockedLatest.mockResolvedValue({ success: true, data: completedRun });
+      render(<VendorAnalysisSection responseId={responseId} proposalId={proposalId} />);
 
-    const link = await screen.findByRole("link", { name: "Download review" });
-    // The backend scopes the analysis by proposal as well as response, so the
-    // proposal id has to travel with the request.
-    expect(link).toHaveAttribute(
-      "href",
-      `/api/vendor-responses/${responseId}/analysis-export?proposalId=${proposalId}`,
-    );
+      fireEvent.click(await screen.findByRole("button", { name: "Download review" }));
+      // The backend scopes the analysis by proposal as well as response, so the
+      // proposal id has to travel with the request.
+      expect(global.fetch).toHaveBeenCalledWith(
+        `/api/vendor-responses/${responseId}/analysis-export?proposalId=${proposalId}`,
+        expect.anything(),
+      );
+      // A refusal stays in the section as a sentence.
+      expect(await screen.findByRole("alert")).toHaveTextContent("Vendor analysis run was not found.");
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  test("where export is off the review offers no download", async () => {
+    mockedLatest.mockResolvedValue({ success: true, data: { ...completedRun, exportEnabled: false } });
+    render(<VendorAnalysisSection responseId={responseId} proposalId={proposalId} />);
+    await screen.findByText("Addressed");
+    expect(screen.queryByRole("button", { name: "Download review" })).not.toBeInTheDocument();
   });
 
   test("a failed run offers no download", async () => {
     mockedLatest.mockResolvedValue({
       success: true,
-      data: { run: { ...completedRun.run, status: "failed", safeErrorCode: "VENDOR_EVIDENCE_EMPTY" }, findings: [], evidence: [] },
+      data: { run: { ...completedRun.run, status: "failed", safeErrorCode: "VENDOR_EVIDENCE_EMPTY" }, findings: [], evidence: [], exportEnabled: true },
     });
     render(<VendorAnalysisSection responseId={responseId} proposalId={proposalId} />);
     await screen.findByText(/no analyzable text/);
-    expect(screen.queryByRole("link", { name: "Download review" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Download review" })).not.toBeInTheDocument();
   });
 
   test("surfaces the safe message when the run failed with no evidence", async () => {
@@ -187,6 +208,7 @@ describe("VendorAnalysisSection", () => {
         run: { ...completedRun.run, status: "failed", safeErrorCode: "VENDOR_EVIDENCE_EMPTY" },
         findings: [],
         evidence: [],
+        exportEnabled: false,
       },
     });
     render(

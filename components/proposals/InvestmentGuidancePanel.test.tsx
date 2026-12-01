@@ -270,6 +270,7 @@ const report: InvestmentReport = {
     ],
   },
   createdAt: "2026-07-21T10:00:00.000Z",
+  exportEnabled: true,
 };
 
 beforeEach(() => {
@@ -278,6 +279,21 @@ beforeEach(() => {
 });
 
 describe("InvestmentGuidancePanel", () => {
+  test("the estimate can be downloaded where export is served", async () => {
+    mockedLatest.mockResolvedValue({ success: true, data: report });
+    render(<InvestmentGuidancePanel proposalId={proposalId} />);
+    expect(await screen.findByRole("button", { name: "Download estimate" })).toBeEnabled();
+  });
+
+  test("where export is off the estimate offers no download", async () => {
+    // A link that leads to a raw 503 page is worse than no link.
+    mockedLatest.mockResolvedValue({ success: true, data: { ...report, exportEnabled: false } });
+    render(<InvestmentGuidancePanel proposalId={proposalId} />);
+    await screen.findByText("$12,500");
+    expect(screen.queryByRole("button", { name: "Download estimate" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Download estimate" })).not.toBeInTheDocument();
+  });
+
   test("renders headline totals and a refusal card from the latest report", async () => {
     mockedLatest.mockResolvedValue({ success: true, data: report });
     render(<InvestmentGuidancePanel proposalId={proposalId} />);
