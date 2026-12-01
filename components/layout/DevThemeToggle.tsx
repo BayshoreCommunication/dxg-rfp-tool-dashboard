@@ -1,7 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useIsDarkTheme } from "@/lib/theme";
+import { applyTheme, useIsDarkTheme } from "@/lib/theme";
 
 // Development only. It follows the page's actual theme, so it stays right when the account
 // menu's Dark mode switch changes it, but unlike that switch it does not save a choice. The
@@ -10,11 +10,7 @@ export default function DevThemeToggle() {
   const darkPreview = useIsDarkTheme();
 
   const togglePreview = () => {
-    const nextDarkPreview = !darkPreview;
-    const root = document.documentElement;
-
-    root.classList.toggle("dark", nextDarkPreview);
-    root.dataset.theme = nextDarkPreview ? "dark" : "light";
+    applyTheme(darkPreview ? "light" : "dark");
   };
 
   return (

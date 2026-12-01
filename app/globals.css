@@ -2396,3 +2396,10 @@ strong {
     animation: none;
   }
 }
+
+/* Light/dark switch: lib/theme.ts runs it as a View Transition, so the whole page cross-fades. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 350ms;
+  animation-timing-function: ease-in-out;
+}

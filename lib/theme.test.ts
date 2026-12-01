@@ -41,4 +41,31 @@ describe("theme", () => {
     expect(document.documentElement).not.toHaveClass("dark");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
   });
+
+  test("where the browser has View Transitions, the switch runs inside one so the page cross-fades", () => {
+    const start = jest.fn((paint: () => void) => paint());
+    Object.defineProperty(document, "startViewTransition", { value: start, configurable: true });
+    try {
+      setTheme("dark");
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(document.documentElement).toHaveClass("dark");
+    } finally {
+      delete (document as { startViewTransition?: unknown }).startViewTransition;
+    }
+  });
+
+  test("with reduced motion asked for, it switches at once", () => {
+    const start = jest.fn();
+    Object.defineProperty(document, "startViewTransition", { value: start, configurable: true });
+    const matchMedia = window.matchMedia;
+    window.matchMedia = jest.fn(() => ({ matches: true }) as MediaQueryList);
+    try {
+      setTheme("dark");
+      expect(start).not.toHaveBeenCalled();
+      expect(document.documentElement).toHaveClass("dark");
+    } finally {
+      window.matchMedia = matchMedia;
+      delete (document as { startViewTransition?: unknown }).startViewTransition;
+    }
+  });
 });
