@@ -272,3 +272,20 @@ describe("proposal experience helpers", () => {
       .toEqual([]);
   });
 });
+
+describe("proposal due date already in the past", () => {
+  const today = new Date(2026, 11, 1);
+  const past = { proposalSubmissionDueDate: "2026-10-01" } as Parameters<typeof procurementTimelineIssues>[0];
+  it("stays allowed while it is the saved value, so older proposals can still be edited", () => {
+    expect(procurementTimelineIssues(past, "2027-02-14", today, "2026-10-01")
+      .filter((issue) => issue.field === "proposalSubmissionDueDate")).toEqual([]);
+  });
+  it("is flagged once the planner changes it to another past date", () => {
+    expect(procurementTimelineIssues(past, "2027-02-14", today, "2026-09-01")
+      .some((issue) => issue.message === "Proposal submission cannot be in the past.")).toBe(true);
+  });
+  it("is flagged on a new proposal with no saved value", () => {
+    expect(procurementTimelineIssues(past, "2027-02-14", today)
+      .some((issue) => issue.message === "Proposal submission cannot be in the past.")).toBe(true);
+  });
+});

@@ -270,6 +270,10 @@ export const procurementTimelineIssues = (
   data: ProcurementTimelineData,
   eventStartDate?: string,
   today = new Date(),
+  // The due date as it was last saved. A date that has since passed stays
+  // allowed until the planner changes it, as on the backend; otherwise every
+  // older proposal would be stuck on this step.
+  savedDueDate?: string,
 ): TimelineIssue[] => {
   const issues: TimelineIssue[] = [];
   const sequence: Array<{
@@ -314,7 +318,8 @@ export const procurementTimelineIssues = (
       message: `Proposal submission must be on or before the event start date (${formatTimelineDate(eventStartDate)}).`,
     });
   }
-  if (due !== null && due < todayAt) {
+  const dueUnchanged = savedDueDate !== undefined && (data.proposalSubmissionDueDate ?? "").trim() === savedDueDate.trim();
+  if (due !== null && due < todayAt && !dueUnchanged) {
     issues.push({
       field: "proposalSubmissionDueDate",
       message: "Proposal submission cannot be in the past.",

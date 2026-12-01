@@ -1393,6 +1393,8 @@ const AddNewProposal = ({
   const [loadingExisting, setLoadingExisting] = useState(isEditMode);
   const [showErrors, setShowErrors] = useState(false);
   const editorFormRef = useRef<HTMLDivElement>(null);
+  // The proposal due date as last loaded from the server (see procurementTimelineIssues).
+  const [savedDueDate, setSavedDueDate] = useState<string | undefined>(undefined);
   const [rooms, setRooms] = useState<RoomByRoomData[]>([defaultRoom()]);
   const [createdProposal, setCreatedProposal] = useState<{
     id: string;
@@ -1555,6 +1557,7 @@ const AddNewProposal = ({
         result.data as EditableProposalApiResponse,
       );
       setProposalData(mapped);
+      setSavedDueDate(mapped.budget.proposalSubmissionDueDate);
       setProposalSettings((prev) => ({
         ...prev,
         branding: {
@@ -1778,6 +1781,8 @@ const AddNewProposal = ({
     const timelineIssues = procurementTimelineIssues(
       proposalData.budget,
       toIsoDate(proposalData.event.startDate),
+      new Date(),
+      savedDueDate,
     ).map((issue) => issue.message);
     return [
       !estimatedAvBudget.trim() ? "Estimated AV budget range" : "",
@@ -2625,6 +2630,7 @@ const AddNewProposal = ({
       result.data as EditableProposalApiResponse,
     );
     setProposalData(mapped);
+    setSavedDueDate(mapped.budget.proposalSubmissionDueDate);
     setRooms(mapped.roomByRoom.map((room) => ({ ...defaultRoom(), ...room })));
   };
 
@@ -2931,6 +2937,7 @@ const AddNewProposal = ({
             {proposalProcessStep === 8 && (
               <BudgetProposalPreferences
                 data={proposalData.budget}
+                savedDueDate={savedDueDate}
                 onChange={(updates) => updateProposalSection("budget", updates)}
                 onContinue={continueHandler}
                 onBack={backHandler}

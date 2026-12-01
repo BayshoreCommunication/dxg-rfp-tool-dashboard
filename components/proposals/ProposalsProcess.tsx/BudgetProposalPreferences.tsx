@@ -284,6 +284,7 @@ interface Props {
   contentServicesNeeded?: string;
   venueName?: string;
   eventStartDate?: string;
+  savedDueDate?: string;
   mode?: ProposalExperienceMode;
 }
 
@@ -310,6 +311,7 @@ const BudgetProposalPreferences = ({
   contentServicesNeeded,
   venueName,
   eventStartDate,
+  savedDueDate,
   mode = "advanced",
 }: Props) => {
   const pickerFormat = toPickerFormat(proposalSettings.proposals.dateFormat);
@@ -361,7 +363,7 @@ const BudgetProposalPreferences = ({
   );
   const matrixOk = activeSum === 100;
   const remaining = 100 - activeSum;
-  const timelineIssues = procurementTimelineIssues(safeData, eventStartDate);
+  const timelineIssues = procurementTimelineIssues(safeData, eventStartDate, new Date(), savedDueDate);
   const timelineError = (field: keyof BudgetData) =>
     timelineIssues.find((issue) => issue.field === field)?.message;
   const timelineBounds = (field: ProcurementTimelineDateField) =>
