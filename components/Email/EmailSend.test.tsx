@@ -29,6 +29,22 @@ jest.mock('@/app/actions/email', () => ({
   sendProposalEmailAction: (...a: unknown[]) => mockSendEmail(...a),
 }))
 
+const mockGetEntitlements = jest.fn()
+
+jest.mock('@/app/actions/entitlements', () => ({
+  getEntitlementsAction: (...a: unknown[]) => mockGetEntitlements(...a),
+}))
+
+const entitlements = (vendorResponses: boolean) => ({
+  success: true,
+  data: {
+    plan: vendorResponses ? 'full_access' : 'free_trial',
+    exempt: false,
+    rfps: { created: 1, limit: vendorResponses ? null : 2, remaining: vendorResponses ? null : 1, canCreate: true },
+    features: { vendorResponses, proposalIntelligence: vendorResponses },
+  },
+})
+
 // ORG-607: the organization's vendor list, picked from beside the recipients.
 const mockVendorAccess = jest.fn()
 const mockListVendors = jest.fn()
@@ -89,6 +105,7 @@ beforeEach(() => {
   mockGetProposalById.mockResolvedValue({ success: true, data: mockProposal })
   // No vendor-list access by default, so the suites below see the composer on its own.
   mockVendorAccess.mockResolvedValue({ canRead: false, canEdit: false })
+  mockGetEntitlements.mockResolvedValue(entitlements(true))
 })
 
 // Wait until the Send Campaign button is enabled (loading=false)
@@ -538,5 +555,36 @@ describe('EmailSend — vendor list', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /send question/i })).not.toBeDisabled(), LOAD_TIMEOUT)
     expect(screen.queryByText('Pick from your vendor list')).not.toBeInTheDocument()
     expect(mockVendorAccess).not.toHaveBeenCalled()
+  })
+})
+
+// 2026-12-01: an invitation carries the vendor-response link, a plan feature.
+describe('EmailSend — plan without vendor responses', () => {
+  it('shows the locked state instead of the invitation composer', async () => {
+    mockGetEntitlements.mockResolvedValue(entitlements(false))
+    render(<EmailSend />)
+    expect(await screen.findByTestId('vendor-invitations-locked')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /inviting vendors isn.t included in your plan/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /contact us/i })).toHaveAttribute('href', '/support')
+    expect(screen.queryByRole('button', { name: /send campaign/i })).not.toBeInTheDocument()
+    expect(mockSendEmail).not.toHaveBeenCalled()
+  })
+
+  it('keeps the question composer open, without reading the plan', async () => {
+    mockGetEntitlements.mockResolvedValue(entitlements(false))
+    mockSearchParamsGet.mockImplementation((key: string) =>
+      key === 'mode' ? 'question' : key === 'proposalId' ? 'prop-001' : null,
+    )
+    render(<EmailSend />)
+    await waitFor(() => expect(mockGetProposalById).toHaveBeenCalled(), LOAD_TIMEOUT)
+    expect(screen.queryByTestId('vendor-invitations-locked')).not.toBeInTheDocument()
+    expect(mockGetEntitlements).not.toHaveBeenCalled()
+  })
+
+  it('shows the composer when the plan cannot be read', async () => {
+    mockGetEntitlements.mockResolvedValue({ success: false, message: 'unavailable' })
+    render(<EmailSend />)
+    await waitForLoad()
+    expect(screen.queryByTestId('vendor-invitations-locked')).not.toBeInTheDocument()
   })
 })

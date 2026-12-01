@@ -1,6 +1,9 @@
 "use client";
 
 import { sendProposalEmailAction } from "@/app/actions/email";
+import { getEntitlementsAction } from "@/app/actions/entitlements";
+import VendorInvitationsLocked from "@/components/entitlements/VendorInvitationsLocked";
+import { isFeatureLocked } from "@/lib/entitlements/entitlements";
 import {
   getProposalByIdAction,
   getProposalsAction,
@@ -98,6 +101,22 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
   // composer as a one-to-one question: the proposal is fixed, the vendor is
   // named, and the email goes out plain (no invitation wrapper or links).
   const questionMode = searchParams.get("mode") === "question";
+  // An invitation carries the vendor-response link, so a plan without vendor responses can't send
+  // one (the backend refuses it). A question to a vendor who already responded stays open. An
+  // unreadable plan shows the composer and leaves the decision to the backend.
+  const [invitationsLocked, setInvitationsLocked] = useState(false);
+  useEffect(() => {
+    if (questionMode) return;
+    let active = true;
+    getEntitlementsAction()
+      .then((result) => {
+        if (active) setInvitationsLocked(result.success && isFeatureLocked(result.data ?? null, "vendorResponses"));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [questionMode]);
   const questionVendor = searchParams.get("vendor")?.trim() || "the vendor";
   const rawReturnTo = searchParams.get("returnTo") || "";
   const returnTo = rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//") ? rawReturnTo : "";
@@ -400,6 +419,8 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
 
   const fieldClass = questionMode ? questionField : invitationField;
   const labelClass = questionMode ? "text-[12px] font-semibold text-slate-600" : invitationLabel;
+
+  if (!questionMode && invitationsLocked) return <VendorInvitationsLocked />;
 
   return (
     <section
