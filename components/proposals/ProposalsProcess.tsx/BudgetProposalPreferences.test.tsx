@@ -144,3 +144,52 @@ describe("producer consultation guidance", () => {
     );
   });
 });
+
+describe("proposal submission due date window", () => {
+  const isoDaysFromToday = (days: number) => {
+    const day = new Date();
+    day.setDate(day.getDate() + days);
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+  };
+  const longDate = (iso: string) => {
+    const [year, month, day] = iso.split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  };
+  const renderWithStart = (data: BudgetData, eventStartDate: string) =>
+    render(
+      <BudgetProposalPreferences
+        data={data}
+        onChange={jest.fn()}
+        onContinue={jest.fn()}
+        onBack={jest.fn()}
+        proposalSettings={settings}
+        eventStartDate={eventStartDate}
+      />,
+    );
+
+  test("names the event start date as the latest allowed due date", () => {
+    const start = isoDaysFromToday(40);
+    renderWithStart(budget(), start);
+    expect(screen.getByText(`Must be on or before the event start date (${longDate(start)}).`)).toBeInTheDocument();
+  });
+
+  test("flags a due date after the event start date, e.g. after the start date moves earlier", () => {
+    const start = isoDaysFromToday(20);
+    renderWithStart(budget({ proposalSubmissionDueDate: isoDaysFromToday(25) }), start);
+    expect(
+      screen.getByText(`Proposal submission must be on or before the event start date (${longDate(start)}).`),
+    ).toBeInTheDocument();
+  });
+
+  test("flags a due date in the past", () => {
+    renderWithStart(budget({ proposalSubmissionDueDate: isoDaysFromToday(-2) }), isoDaysFromToday(30));
+    expect(screen.getByText("Proposal submission cannot be in the past.")).toBeInTheDocument();
+  });
+
+  test("accepts a due date on the event start date", () => {
+    const start = isoDaysFromToday(20);
+    renderWithStart(budget({ proposalSubmissionDueDate: start }), start);
+    expect(screen.queryByText(/Proposal submission must be/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cannot be in the past/)).not.toBeInTheDocument();
+  });
+});

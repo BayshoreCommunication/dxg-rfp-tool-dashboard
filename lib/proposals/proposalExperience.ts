@@ -110,7 +110,9 @@ const localDateFromDay = (day: number): Date => {
  * milestone becomes the minimum, the earliest populated later milestone
  * becomes the maximum, and every procurement milestone must remain before the
  * event starts. Today is the fallback minimum so users cannot add new dates in
- * the past.
+ * the past. The proposal submission due date is the one exception at the top
+ * end: it may fall on the event start date itself, matching the backend rule
+ * ("on or before the event start date").
  */
 export const procurementTimelineDateBounds = (
   data: ProcurementTimelineData,
@@ -132,9 +134,12 @@ export const procurementTimelineDateBounds = (
     .map((candidate) => parseDate(data[candidate]))
     .filter((candidate): candidate is number => candidate !== null);
   const eventStart = parseDate(eventStartDate);
+  const eventStartLimit = eventStart === null
+    ? null
+    : field === "proposalSubmissionDueDate" ? eventStart : eventStart - ONE_DAY_MS;
   const maximumCandidates = [
     ...nextDates,
-    ...(eventStart !== null ? [eventStart - ONE_DAY_MS] : []),
+    ...(eventStartLimit !== null ? [eventStartLimit] : []),
   ];
   const minimum = Math.max(todayAt, ...previousDates);
   const maximum = maximumCandidates.length
@@ -253,9 +258,18 @@ const parseDate = (raw: string | undefined): number | null => {
   return null;
 };
 
+/** "Feb 14, 2027" from a yyyy-mm-dd (or m/d/yyyy) value; null when unparseable. */
+export const formatTimelineDate = (raw: string | undefined): string | null => {
+  const at = parseDate(raw);
+  return at === null
+    ? null
+    : localDateFromDay(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+
 export const procurementTimelineIssues = (
   data: ProcurementTimelineData,
   eventStartDate?: string,
+  today = new Date(),
 ): TimelineIssue[] => {
   const issues: TimelineIssue[] = [];
   const sequence: Array<{
@@ -289,6 +303,23 @@ export const procurementTimelineIssues = (
   const selection = parseDate(data.vendorSelectionDate);
   const decision = parseDate(data.decisionDate);
   const eventStart = parseDate(eventStartDate);
+  // Proposals are due between today and the event start date (inclusive),
+  // the same window the backend enforces. Checked live, so moving the event
+  // start earlier than a due date already entered flags the due date.
+  const due = parseDate(data.proposalSubmissionDueDate);
+  const todayAt = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  if (due !== null && eventStart !== null && due > eventStart) {
+    issues.push({
+      field: "proposalSubmissionDueDate",
+      message: `Proposal submission must be on or before the event start date (${formatTimelineDate(eventStartDate)}).`,
+    });
+  }
+  if (due !== null && due < todayAt) {
+    issues.push({
+      field: "proposalSubmissionDueDate",
+      message: "Proposal submission cannot be in the past.",
+    });
+  }
   if (selection !== null && decision !== null && decision < selection) {
     issues.push({
       field: "decisionDate",

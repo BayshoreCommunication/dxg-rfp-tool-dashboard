@@ -7,6 +7,7 @@ import type { BudgetData, ProposalSettings } from "../AddNewProposal";
 import {
   procurementTimelineDateBounds,
   procurementTimelineIssues,
+  formatTimelineDate,
   type ProcurementTimelineDateField,
   type ProposalExperienceMode,
 } from "@/lib/proposals/proposalExperience";
@@ -949,6 +950,11 @@ const BudgetProposalPreferences = ({
               <p className={errorClass}>Required.</p>
             )}
             {timelineError("proposalSubmissionDueDate") && <p className={errorClass}>{timelineError("proposalSubmissionDueDate")}</p>}
+            {!timelineError("proposalSubmissionDueDate") && formatTimelineDate(eventStartDate) && (
+              <p className="mt-1 text-xs text-body">
+                Must be on or before the event start date ({formatTimelineDate(eventStartDate)}).
+              </p>
+            )}
           </div>
           <div>
             <div className={labelClass}>
