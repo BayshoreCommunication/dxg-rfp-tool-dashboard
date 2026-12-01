@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot, type Root } from 'react-dom/client';
-import { autoExtractKey, AUTO_EXTRACT_MAX_WAIT_MS, SOURCE_REQUEST_TIMEOUT_MS, useAutoExtraction, useSourceUpload } from './useConversation';
+import { autoExtractKey, AUTO_EXTRACT_MAX_WAIT_MS, SCAN_STATUS_TIMEOUT_MS, SOURCE_REQUEST_TIMEOUT_MS, useAutoExtraction, useSourceUpload } from './useConversation';
 import { createPrivateUploadSession, listPrivateDocumentSources } from '@/app/actions/durableJobs';
 
 jest.mock('@/app/actions/durableJobs', () => ({
@@ -154,6 +154,19 @@ test('a source service that never responds reaches recovery rather than hanging 
   await act(async () => { await jest.advanceTimersByTimeAsync(AUTO_EXTRACT_MAX_WAIT_MS + SOURCE_REQUEST_TIMEOUT_MS); });
   expect(result.current.autoScanning).toBe(false);
   expect(result.current.failedNotices[0].reason).toBe('timeout');
+});
+
+test('a scan status read that never settles is retried within seconds, not after the long source deadline', async () => {
+  // A server action issued during the first-send route handoff can be dropped
+  // without settling. The next read must go out quickly and start extraction.
+  listSources.mockReturnValueOnce(new Promise(() => {})).mockResolvedValue(ok([source('brief', 'ready')]));
+  const send = jest.fn().mockResolvedValue(true);
+  const { result } = renderHook(() => useAutoExtraction(proposalId, send));
+  act(() => result.current.queueAutoExtract(proposalId, ['brief']));
+  await act(async () => { await jest.advanceTimersByTimeAsync(SCAN_STATUS_TIMEOUT_MS + 5_000); });
+  expect(listSources).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledWith(expect.objectContaining({ intent: 'extract_requirements', sourceIds: ['brief'] }), proposalId);
+  expect(SCAN_STATUS_TIMEOUT_MS + 5_000).toBeLessThan(SOURCE_REQUEST_TIMEOUT_MS);
 });
 
 test('an upload session that never responds unlocks the composer for a retry', async () => {

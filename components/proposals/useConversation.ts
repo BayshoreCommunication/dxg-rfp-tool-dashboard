@@ -37,12 +37,17 @@ const serverSnapshot = () => false;
 // a rolling deployment.
 export const SEND_TIMEOUT_MS = 60_000;
 export const SOURCE_REQUEST_TIMEOUT_MS = 45_000;
+// The scan watch's status read is cheap and repeated, so it gets a short
+// deadline. A server action issued while the first-send route handoff is
+// committing can be dropped without ever settling; with the long deadline the
+// card sat on "Checking your file" for ~45 s after the scan had finished.
+export const SCAN_STATUS_TIMEOUT_MS = 8_000;
 
-async function withSourceDeadline<T>(request: Promise<T>): Promise<T> {
+async function withSourceDeadline<T>(request: Promise<T>, timeoutMs = SOURCE_REQUEST_TIMEOUT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([request, new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('SOURCE_REQUEST_TIMEOUT')), SOURCE_REQUEST_TIMEOUT_MS);
+      timer = setTimeout(() => reject(new Error('SOURCE_REQUEST_TIMEOUT')), timeoutMs);
     })]);
   } finally {
     if (timer) clearTimeout(timer);
@@ -648,7 +653,7 @@ export function useAutoExtraction(
       if (!active) return;
       if (document.hidden) { timer = setTimeout(poll, 2_000); return; }
       if (firingRef.current) { timer = setTimeout(poll, 500); return; }
-      const result = await withSourceDeadline(listPrivateDocumentSources(watch.proposalId)).catch(() => null);
+      const result = await withSourceDeadline(listPrivateDocumentSources(watch.proposalId), SCAN_STATUS_TIMEOUT_MS).catch(() => null);
       if (!active) return;
       const timedOut = Date.now() - startedAt >= AUTO_EXTRACT_MAX_WAIT_MS || pollCount.current >= AUTO_EXTRACT_MAX_POLLS;
       if (result?.success || timedOut) {

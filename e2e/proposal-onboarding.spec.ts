@@ -1,5 +1,8 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 const fixture = 'http://127.0.0.1:8011/__e2e/onboarding';
+
+// The card label reads "Guided question N of M" (or "Guided question N" without a total).
+const guidedQuestion = (page: Page, n: number) => page.getByText(new RegExp(`^Guided question ${n}( of \\d+)?$`));
 
 async function expectReadableSelection(option: Locator, background: string) {
   await expect(option).toHaveCSS('background-color', background);
@@ -53,7 +56,7 @@ test('new proposal first attachment uses one compact timed loader and never flas
         const ack = paragraphs.find(node => /^(I’ll upload your brief|I’ve received your brief)/.test(node.textContent ?? ''));
         if (!user || !ack || !(user.compareDocumentPosition(ack) & Node.DOCUMENT_POSITION_FOLLOWING) || !(ack.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING)) orderErrors.push(thread!.textContent ?? '');
       }
-      const question = [...document.querySelectorAll('p')].find(node => /^Guided question \d+$/.test(node.textContent ?? '') && node.getClientRects().length > 0);
+      const question = [...document.querySelectorAll('p')].find(node => /^Guided question \d+( of \d+)?$/.test(node.textContent ?? '') && node.getClientRects().length > 0);
       const emptyWelcome = [...document.querySelectorAll('li')].some(node => node.textContent?.startsWith('Share a few event details or attach a brief below.') && node.getClientRects().length > 0);
       if (question || emptyWelcome) observed.push(document.querySelector('main')?.textContent ?? '');
     }).observe(document.body, { childList: true, subtree: true, attributes: true });
@@ -66,23 +69,26 @@ test('new proposal first attachment uses one compact timed loader and never flas
   await expect(attachmentProgress.locator('[data-attachment-loader-pixel]')).toHaveCount(9);
   await expect(attachmentProgress).toContainText(/\d+\.\d+s/);
   const compactLoader = await attachmentProgress.boundingBox();
+  // One compact row; it spans the thread column to line up with the question rows.
   expect(compactLoader?.height).toBeLessThanOrEqual(48);
-  expect(compactLoader?.width).toBeLessThanOrEqual(280);
   await page.screenshot({path:testInfo.outputPath('attachment-pixel-loader.png')});
   await expect(page).toHaveURL(/\/proposals\/cccccccccccccccccccccccc\/assistant$/, {timeout:30_000});
   await expect(page.getByRole('status', {name:'Attachment progress'})).toContainText('Checking your file', { timeout: 20_000 });
   expect(await page.evaluate(() => (window as unknown as {prematureQuestions:string[]}).prematureQuestions)).toEqual([]);
-  await expect(page.getByText('Guided question 1', {exact:true})).toBeHidden();
+  await expect(guidedQuestion(page, 1)).toBeHidden();
   await page.request.post(fixture, { data: { scan: 'ready' } });
   await expect(page.getByRole('status', {name:'Attachment progress'})).toContainText('Reading your brief', {timeout:30_000});
   expect(await page.evaluate(() => (window as unknown as {prematureQuestions:string[]}).prematureQuestions)).toEqual([]);
   await expect.poll(async () => (await (await page.request.get(fixture)).json()).requests.filter((item: {intent:string}) => item.intent === 'extract_requirements').length).toBe(1);
   await expect.poll(async () => (await (await page.request.get(fixture)).json()).messages.some((item: {runType:string;status:string}) => item.runType === 'proposal_context' && item.status === 'pending')).toBe(true);
   await page.request.post(fixture, { data: { outcome:'complete' } });
-  await expect(page.getByText(/I found Northstar Leadership Summit/)).toBeVisible();
-  await expect(page.getByText('I’ve pulled out the key details from your brief. Let’s confirm them and fill in anything missing, one question at a time.', {exact:true})).toBeVisible();
+  // While the reply types out, a screen-reader copy holds the whole text; match the visible line.
+  await expect(page.locator('p:not(.sr-only)', {hasText: /I found Northstar Leadership Summit/})).toBeVisible();
+  await expect(page.locator('p:not(.sr-only)', {hasText: 'I’ve pulled out the key details from your brief. Review them together, then we’ll ask only about anything missing.'})).toBeVisible();
   await expect(page.getByRole('link', {name:/Review & apply|View details|Open RFP questions/})).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as {attachmentOrderErrors:string[]}).attachmentOrderErrors)).toEqual([]);
+  // A short "Organizing what I found" details card comes first; wait for the question that replaces it.
+  await expect(guidedQuestion(page, 1)).toBeVisible({timeout:15_000});
   const steps = await page.getByTestId('proposal-conversation-scroll').innerText();
   expect(steps.indexOf('Please review the attached file.')).toBeLessThan(steps.indexOf('I’ve received your brief'));
   expect(steps.indexOf('I’ve received your brief')).toBeLessThan(steps.indexOf('I found Northstar'));
@@ -97,7 +103,7 @@ test('new proposal first attachment uses one compact timed loader and never flas
 test('a new empty conversation does not ask field-gap questions before the first contribution', async ({page}) => {
   await expect(page.getByText('Share a few event details or attach a brief below.', {exact:false})).toBeVisible();
   await expect(page.getByText('What is this event called?', {exact:true})).toHaveCount(0);
-  await expect(page.getByText('Guided question 1', {exact:true})).toHaveCount(0);
+  await expect(guidedQuestion(page, 1)).toHaveCount(0);
 });
 
 test('shared date picker selections stay readable on hover and keyboard focus', async ({page}, testInfo) => {
@@ -108,10 +114,14 @@ test('shared date picker selections stay readable on hover and keyboard focus', 
     id: 'q-start-date', code: 'field:startDate', severity: 'question',
     paths: ['/content/event/startDate'], prompt: 'When does the event start?',
     status: 'open', impact: 'schedule', answerType: 'date', options: [],
-    suggestedAnswer: `${year}-11-16`,
   }]}});
   await page.reload();
+  // A suggested answer is now saved straight into the details card, so the
+  // question carries none and the planner types the date.
   const input = page.getByLabel('Answer this question', {exact:true});
+  await input.fill(`11/16/${year}`);
+  // Typing opens the calendar, which covers its own toggle on a phone.
+  await input.press('Escape');
   await expect(input).toHaveValue(`11/16/${year}`);
   await page.getByRole('button', {name:'Open Select Date calendar'}).click();
   const selected = page.locator('.dxg-datepicker .react-datepicker__day--selected');
@@ -162,11 +172,14 @@ test('shared date picker selections stay readable on hover and keyboard focus', 
     await page.keyboard.press('ArrowRight');
     await expectReadableSelection(option, 'rgb(6, 101, 117)');
   }
+  // Disabled days use theme colours; the dev server may start in the dark preview.
+  const dark = await page.locator('html').evaluate(element => element.classList.contains('dark'));
+  const disabled = dark ? {background: 'rgb(20, 41, 54)', color: 'rgb(111, 132, 149)'} : {background: 'rgb(244, 247, 248)', color: 'rgb(166, 181, 187)'};
   for (const name of ['disabled-selected', 'disabled-keyboard']) {
     const option = page.locator(`[data-case="${name}"]`);
     await option.hover();
-    await expect(option).toHaveCSS('background-color', 'rgb(244, 247, 248)');
-    await expect(option).toHaveCSS('color', 'rgb(166, 181, 187)');
+    await expect(option).toHaveCSS('background-color', disabled.background);
+    await expect(option).toHaveCSS('color', disabled.color);
     await expect(option).toHaveCSS('transform', 'none');
   }
   expect(errors).toEqual([]);
@@ -340,7 +353,9 @@ test('idle conversation uses quiet GET polling without assistant action requests
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
     if (path.endsWith('/conversation') && request.method() === 'GET') reads += 1;
-    if (path.endsWith('/assistant') && request.method() === 'POST') assistantPosts += 1;
+    // Server actions post to the page URL. The minute-by-minute AI availability
+    // check takes no arguments ("[]"); anything with arguments acts on something.
+    if (path.endsWith('/assistant') && request.method() === 'POST' && (request.postData() ?? '') !== '[]') assistantPosts += 1;
   });
   await expect.poll(() => reads, {timeout:35_000}).toBe(1);
   // Profile/source/proposal actions from initial mounting can settle after
@@ -359,7 +374,7 @@ test('brief upload → one progress card → extraction failure → retry → me
   const progress = page.getByRole('status', { name: 'Attachment progress' });
   await expect(progress).toContainText('Checking your file');
   await expect(progress).toHaveCount(1);
-  await expect(page.getByText('Guided question 1', { exact: true })).toBeHidden();
+  await expect(guidedQuestion(page, 1)).toBeHidden();
   await expect(page.getByText(/I’ve received your brief/)).toBeVisible();
   await expect(page.getByText(/current saved event name is still/)).toHaveCount(0);
   await page.request.post(fixture, { data: { scan: 'ready' } });
@@ -370,17 +385,17 @@ test('brief upload → one progress card → extraction failure → retry → me
   await page.request.post(fixture, { data: { outcome: 'failed' } });
   await expect(page.getByRole('button', { name: 'Retry extraction' })).toBeVisible();
   await expect(progress).toHaveCount(0);
-  await expect(page.getByText('Guided question 1', { exact: true })).toBeHidden();
+  await expect(guidedQuestion(page, 1)).toBeHidden();
   await page.getByRole('button', { name: 'Retry extraction' }).click();
   await expect(progress).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Continue without extraction', exact: true })).toHaveCount(0);
   await expect(page.getByText('Requirement extraction did not finish. Try again.', { exact: true })).toHaveCount(0);
   await expect.poll(async () => (await (await page.request.get(fixture)).json()).requests.filter((item: { intent: string }) => item.intent === 'extract_requirements').length).toBe(2);
   await page.request.post(fixture, { data: { outcome: 'complete' } });
-  await expect(page.getByText(/I found Northstar Leadership Summit/)).toBeVisible();
-  await expect(page.getByText('I’ve pulled out the key details from your brief. Let’s confirm them and fill in anything missing, one question at a time.', {exact:true})).toBeVisible();
+  await expect(page.locator('p:not(.sr-only)', {hasText: /I found Northstar Leadership Summit/})).toBeVisible();
+  await expect(page.locator('p:not(.sr-only)', {hasText: 'I’ve pulled out the key details from your brief. Review them together, then we’ll ask only about anything missing.'})).toBeVisible();
   await expect(page.getByRole('link', {name:/Review & apply|View details|Open RFP questions/})).toHaveCount(0);
-  await expect(page.getByText('Guided question 1', { exact: true })).toBeVisible();
+  await expect(guidedQuestion(page, 1)).toBeVisible();
   await expect(page.getByText('What is this event called?', { exact: true })).toHaveCount(0);
   await expect(progress).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Retry extraction' })).toHaveCount(0);
@@ -398,16 +413,16 @@ test('scan failure survives reload and only explicit continue reveals the manual
   await page.locator('input[type="file"]').setInputFiles({ name: 'unreadable-brief.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Synthetic failed scan fixture') });
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.getByText(/unreadable-brief.pdf couldn’t be processed/)).toBeVisible();
-  await expect(page.getByText('Guided question 1', { exact: true })).toBeHidden();
+  await expect(guidedQuestion(page, 1)).toBeHidden();
   await page.reload();
   await expect(page.getByText(/unreadable-brief.pdf couldn’t be processed/)).toBeVisible();
   await expect(page.getByText('Loading the conversation…', { exact: true })).toBeHidden();
   await expect(page.getByText(/I’ve received your brief/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry file check' })).toBeVisible();
-  await expect(page.getByText('Guided question 1', { exact: true })).toBeHidden();
+  await expect(guidedQuestion(page, 1)).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath('file-recovery.png') });
   await page.getByRole('button', { name: 'Continue without these files' }).click();
-  await expect(page.getByText('Guided question 1', { exact: true })).toBeVisible();
+  await expect(guidedQuestion(page, 1)).toBeVisible();
   const state = await (await page.request.get(fixture)).json();
   expect(state.requests.filter((item: { intent: string }) => item.intent === 'extract_requirements')).toHaveLength(0);
   expect(errors).toEqual([]);
