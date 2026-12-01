@@ -345,6 +345,30 @@ test('question checklist stays readable with one scroll area at narrow, tablet a
   expect((await (await page.request.get(fixture)).json()).requests).toHaveLength(0);
 });
 
+test('a long message moves above the composer buttons and uses its full width', async ({page}, testInfo) => {
+  const input = page.getByLabel('Message the proposal assistant');
+  const send = page.getByRole('button', {name: 'Send message'});
+  const attach = page.getByRole('button', {name: 'Attach a file'});
+  // Short text stays on one row with the buttons.
+  await input.fill('Sales kickoff');
+  const short = {input: (await input.boundingBox())!, send: (await send.boundingBox())!};
+  expect(Math.abs(short.input.y + short.input.height / 2 - (short.send.y + short.send.height / 2))).toBeLessThan(12);
+
+  await input.fill('Hi! I need AV production for the Northstar Leadership Summit 2027. It is a corporate conference for our leadership team, running from 14 September 2027 to 16 September 2027, hybrid, with 450 people in person.');
+  await expect.poll(async () => (await input.boundingBox())!.y + (await input.boundingBox())!.height <= (await send.boundingBox())!.y + 1).toBe(true);
+  const box = {input: (await input.boundingBox())!, send: (await send.boundingBox())!, attach: (await attach.boundingBox())!};
+  // The text starts at the composer's left edge (no gap for the attach and voice buttons)
+  // and reaches past where Send begins, and the buttons share the row below.
+  expect(box.input.x).toBeLessThanOrEqual(box.attach.x + 4);
+  expect(box.input.x + box.input.width).toBeGreaterThanOrEqual(box.send.x);
+  expect(Math.abs(box.attach.y + box.attach.height / 2 - (box.send.y + box.send.height / 2))).toBeLessThan(12);
+  await page.screenshot({path: testInfo.outputPath('composer-long-text.png')});
+
+  // Clearing the box puts the buttons back beside it.
+  await input.fill('');
+  await expect.poll(async () => Math.abs((await input.boundingBox())!.y + (await input.boundingBox())!.height / 2 - ((await send.boundingBox())!.y + (await send.boundingBox())!.height / 2))).toBeLessThan(12);
+});
+
 test('idle conversation uses quiet GET polling without assistant action requests', async ({page}) => {
   test.setTimeout(90_000);
   await expect(page.getByText('Share a few event details or attach a brief below.', {exact:false})).toBeVisible();
