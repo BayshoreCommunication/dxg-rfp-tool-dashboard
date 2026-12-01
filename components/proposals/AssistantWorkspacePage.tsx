@@ -92,6 +92,7 @@ import {
 } from './useConversation';
 import { takeProposalHandoffDraft } from '@/lib/aiAssistant/handoff';
 import SourceIntakeProgress, { type SourceIntakePhase } from './SourceIntakeProgress';
+import UsLocationAnswerControl, { usLocationAnswerFromText } from './UsLocationAnswerControl';
 import {
   REVEAL_GRACE_MS,
   REVEAL_INTRO_MS,
@@ -462,6 +463,9 @@ export const questionAnswerHint = (question: ConversationQuestion): string => {
   if (effectiveType === 'choice') {
     return `Choose or say one of: ${question.options.join(', ')}.`;
   }
+  if (effectiveType === 'us_location') {
+    return 'Say the city and state, for example: “Portland, Oregon” or “Austin, TX”.';
+  }
   if (effectiveType === 'date_time') {
     return `For ${label}, say for example: “20 August 2026 at 3 PM”.`;
   }
@@ -517,6 +521,18 @@ const naturalNumber = (input: string): string | null => {
   return found ? String(total + current) : null;
 };
 
+// The suggested answer in the shape the backend accepts for this question: a
+// location suggestion is text ("Portland, OR") but is submitted as
+// `{ city, state }`, and a city-only suggestion cannot be submitted at all.
+export const submittableSuggestedAnswer = (
+  question: ConversationQuestion,
+): ConversationQuestionAnswer | null => {
+  const suggested = question.suggestedAnswer;
+  if (!suggested) return null;
+  if (question.answerType === 'us_location') return usLocationAnswerFromText(suggested);
+  return suggested;
+};
+
 export const fieldAnswerFromInstruction = (
   question: ConversationQuestion,
   instruction: string,
@@ -533,6 +549,14 @@ export const fieldAnswerFromInstruction = (
     return conciseBoolean === 'none'
       ? 'None'
       : conciseBoolean.replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+  if (question.answerType === 'us_location') {
+    // Only an unambiguous "City, ST" (or "City, State name") is applied from
+    // chat or voice; anything else is left to the city and state controls.
+    const located = input
+      .replace(/^(?:(?:the\s+)?(?:event|venue)\s+)?(?:is\s+)?(?:in|at)\s+/i, '')
+      .replace(/[.!]+$/, '');
+    return usLocationAnswerFromText(located);
   }
   if (question.answerType === 'date' || /Date$/i.test(pathName)) {
     const naturalDate = naturalDateToIso(input);
@@ -905,6 +929,7 @@ const questionFieldLabel = (
     isLoadInDateQuestion(question)
   )
     return 'Production load-in';
+  if (question.answerType === 'us_location') return 'Event city and state';
   const segment =
     question.paths.length === 1
       ? (question.paths[0].split('/').pop() ?? '')
@@ -1547,6 +1572,15 @@ const isLoadInDateQuestion = (question: ConversationQuestion) =>
     path.endsWith('/venueSchedule/loadInDate'),
   );
 
+const isProposalDueDateQuestion = (question: ConversationQuestion) =>
+  question.paths.some((path) =>
+    path.endsWith('/budget/proposalSubmissionDueDate'),
+  );
+
+// "Feb 14, 2027" for the due-date window hint.
+const formatHintDate = (date: Date) =>
+  date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
 const isLoadInTimeQuestion = (question: ConversationQuestion) =>
   question.paths.some((path) =>
     path.endsWith('/venueSchedule/loadInTime'),
@@ -1587,7 +1621,21 @@ export function minimumDateForQuestion(
 export function maximumDateForQuestion(
   question: ConversationQuestion,
   proposal: Record<string, unknown> | null,
+  questions: ConversationQuestion[] = [],
 ): Date | undefined {
+  if (isProposalDueDateQuestion(question)) {
+    // Proposals are due on or before the event starts. The proposal document
+    // is authoritative; until it refreshes, the start-date question's saved
+    // or suggested answer from this same conversation stands in for it.
+    const event = proposal && isRecord(proposal.event) ? proposal.event : {};
+    const startQuestion = questions.find((candidate) =>
+      candidate.paths.some((path) => path.endsWith('/event/startDate')),
+    );
+    const start =
+      parseDay(event.startDate) ??
+      parseDay(startQuestion?.reviewAnswer ?? startQuestion?.suggestedAnswer ?? null);
+    return start ? new Date(start.year, start.month, start.day) : undefined;
+  }
   if (!isLoadInDateQuestion(question) || !proposal) return undefined;
   const venueSchedule = isRecord(proposal.venueSchedule)
     ? proposal.venueSchedule
@@ -1706,8 +1754,12 @@ function GuidedQuestionCard({
   // change) rather than in an effect, so the stale value never paints.
   const [edited, setEdited] = useState(false);
   const [prevSuggested, setPrevSuggested] = useState(suggested);
+  // Remounts the location control when a late suggestion arrives before the
+  // planner touched it; the control owns its city and state state.
+  const [locationSeed, setLocationSeed] = useState(0);
   if (suggested !== prevSuggested) {
     setPrevSuggested(suggested);
+    if (!edited && answerType === 'us_location') setLocationSeed((seed) => seed + 1);
     if (
       !edited &&
       answerType !== 'date' &&
@@ -1742,7 +1794,9 @@ function GuidedQuestionCard({
   // The caption only shows while the control still holds the untouched
   // suggestion.
   const prefilled =
-    answerType === 'choice'
+    answerType === 'us_location'
+      ? !!suggested && !edited
+      : answerType === 'choice'
       ? !!suggestedOption
       : answerType === 'date_time'
         ? !!suggestedDayIso &&
@@ -1829,7 +1883,24 @@ function GuidedQuestionCard({
         {displayQuestionPrompt(question)}
       </p>
 
-      {answerType === 'choice' ? (
+      {answerType === 'us_location' ? (
+        <UsLocationAnswerControl
+          key={locationSeed}
+          questionId={question.id}
+          initialValue={suggested}
+          busy={busy}
+          submitLabel={reviewMode ? 'Save change' : 'Answer'}
+          submitClassName={PRIMARY_BUTTON_CLASS}
+          skipButton={skipButton}
+          errorId={errorId}
+          hasError={!!displayError}
+          onEditStarted={() => {
+            onEditStarted?.();
+            setEdited(true);
+          }}
+          onAnswer={onAnswer}
+        />
+      ) : answerType === 'choice' ? (
         // One tap answers: each pill submits its own value, so there is no
         // separate Answer step for a closed set of options. Long lists (e.g.
         // the nine streaming platforms) get tighter pills, and every pill wraps
@@ -1905,7 +1976,9 @@ function GuidedQuestionCard({
                     setDateError(
                       isEventEndDateQuestion(question)
                         ? 'Event end date cannot be earlier than the event start date.'
-                        : 'Event start date cannot be earlier than today.',
+                        : isProposalDueDateQuestion(question)
+                          ? 'Proposal due date cannot be in the past.'
+                          : 'Event start date cannot be earlier than today.',
                     );
                     return;
                   }
@@ -1916,7 +1989,9 @@ function GuidedQuestionCard({
                   ) {
                     setDay(null);
                     setDateError(
-                      'Production load-in cannot be after the event start date.',
+                      isProposalDueDateQuestion(question)
+                        ? 'Proposal due date must be on or before the event start date.'
+                        : 'Production load-in cannot be after the event start date.',
                     );
                     return;
                   }
@@ -2065,6 +2140,11 @@ function GuidedQuestionCard({
           </button>
           {skipButton}
         </form>
+      )}
+      {isProposalDueDateQuestion(question) && maximumDate && (
+        <p className="mt-2 text-xs text-body">
+          Must be on or before the event start date ({formatHintDate(maximumDate)}).
+        </p>
       )}
       {prefilled && !displayError && (
         <p role="note" className="mt-2 text-xs text-body">
@@ -3364,6 +3444,14 @@ export default function AssistantWorkspacePage({
   // Answered and skipped both count as done for the rail checklist.
   const resolvedQuestionCount = activeQuestions.length - openQuestions.length;
   const hasReviewAnswer = (question: ConversationQuestion) => {
+    // A location suggestion without a state ("Portland") cannot be saved as a
+    // default; it stays the open question with the city prefilled instead.
+    if (
+      question.answerType === 'us_location' &&
+      question.status === 'open' &&
+      !question.reviewAnswer
+    )
+      return usLocationAnswerFromText(question.suggestedAnswer) !== null;
     const value = question.reviewAnswer ?? question.suggestedAnswer;
     return typeof value === 'string' && value.trim().length > 0;
   };
@@ -3837,7 +3925,7 @@ export default function AssistantWorkspacePage({
       // replace what document extraction detected.
       const answer =
         directAnswer ??
-        (isFillCommand ? currentQuestion.suggestedAnswer : null) ??
+        (isFillCommand ? submittableSuggestedAnswer(currentQuestion) : null) ??
         earlierAnswer;
       if (answer) {
         setText('');
@@ -4389,7 +4477,7 @@ export default function AssistantWorkspacePage({
       setBulkAnswerProgress({ current: 0, total: defaults.length });
       let applied = 0;
       for (const question of defaults) {
-        const answer = question.suggestedAnswer;
+        const answer = submittableSuggestedAnswer(question);
         if (!answer) continue;
         const resolved = await resolveQuestion(
           question.id,
@@ -5485,6 +5573,7 @@ export default function AssistantWorkspacePage({
                                 maximumDate={maximumDateForQuestion(
                                   editingSuggestedQuestion,
                                   proposal,
+                                  activeQuestions,
                                 )}
                                 initialDate={
                                   editingSuggestedQuestion.answerType === 'date_time'
@@ -5569,6 +5658,7 @@ export default function AssistantWorkspacePage({
                             maximumDate={maximumDateForQuestion(
                               currentQuestion,
                               proposal,
+                              activeQuestions,
                             )}
                             initialDate={
                               currentQuestion.answerType === 'date_time'
