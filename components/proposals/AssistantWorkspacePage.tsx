@@ -2998,6 +2998,32 @@ export default function AssistantWorkspacePage({
     version: number | null;
   } | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  // On phones the floating support button would sit on the docked composer's
+  // Send button. Publish how far up the composer reaches so the button floats
+  // above it (see SupportFab); a composer that isn't docked publishes nothing.
+  // The composer moves between the entry screen and the thread, so track the
+  // element itself rather than reading a ref on every render.
+  const [composerShell, composerShellRef] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const shell = composerShell;
+    if (!shell || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const update = () => {
+      const rect = shell.getBoundingClientRect();
+      const docked = rect.height > 0 && window.innerHeight - rect.bottom < 160;
+      if (docked) root.style.setProperty('--support-fab-lift', `${Math.ceil(window.innerHeight - rect.top + 12)}px`);
+      else root.style.removeProperty('--support-fab-lift');
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(shell);
+    window.addEventListener('resize', update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+      root.style.removeProperty('--support-fab-lift');
+    };
+  }, [composerShell]);
   // React state does not disable the control until the next render. This lock
   // closes that small gap so a double-click or Enter+click combination cannot
   // start two sends in the same turn.
@@ -4875,7 +4901,7 @@ export default function AssistantWorkspacePage({
   };
 
   const composer = (
-    <div className="w-full">
+    <div ref={composerShellRef} className="w-full">
       {sendError && (
         <p
           role="alert"

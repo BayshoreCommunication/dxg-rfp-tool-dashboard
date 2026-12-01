@@ -120,6 +120,8 @@ test('shared date picker selections stay readable on hover and keyboard focus', 
   // question carries none and the planner types the date.
   const input = page.getByLabel('Answer this question', {exact:true});
   await input.fill(`11/16/${year}`);
+  // Typing opens the calendar, which covers its own toggle on a phone.
+  await input.press('Escape');
   await expect(input).toHaveValue(`11/16/${year}`);
   await page.getByRole('button', {name:'Open Select Date calendar'}).click();
   const selected = page.locator('.dxg-datepicker .react-datepicker__day--selected');
