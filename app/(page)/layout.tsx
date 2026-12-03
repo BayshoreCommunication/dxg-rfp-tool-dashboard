@@ -4,7 +4,6 @@ import PostSignInNotice from "@/components/auth/PostSignInNotice";
 import { SettingsAccessProvider } from "@/components/settings/SettingsAccessContext";
 import SettingsModal from "@/components/settings/SettingsModal";
 import { settingsAccessForRoles } from "@/components/settings/settingsAccess";
-import DevThemeToggle from "@/components/layout/DevThemeToggle";
 import LayoutWrapper from "@/components/layout/LayoutWrapper";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { getMemberIdentity } from "@/lib/server/memberIdentity";
@@ -38,15 +37,9 @@ export default async function RootLayout({
   // One read of the session's roles for every settings menu and the settings dialog.
   const settingsAccess = settingsAccessForRoles(identity.roles);
   const assistantEnabled = access?.success === true && access.data.enabled;
-  const showLocalThemePreview = process.env.NODE_ENV === "development";
 
   return (
-    <html
-      lang="en"
-      className={showLocalThemePreview ? "dark" : undefined}
-      data-theme={showLocalThemePreview ? "dark" : undefined}
-      suppressHydrationWarning
-    >
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* The member's saved light or dark choice, applied before the page shows. next/script
             keeps it out of React's hydration; a plain <script> here caused a hydration error. */}
@@ -86,7 +79,6 @@ export default async function RootLayout({
             </SettingsModal>
           </SettingsAccessProvider>
         </ToastProvider>
-        {showLocalThemePreview && <DevThemeToggle />}
         <Analytics />
         <SpeedInsights />
       </body>

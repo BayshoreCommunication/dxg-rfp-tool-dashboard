@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
+import { showTheme } from "./support/theme";
 
 const signIn = async (page: Page) => {
   await page.goto("/sign-in");
@@ -12,8 +13,7 @@ const signIn = async (page: Page) => {
 };
 
 const setTheme = async (page: Page, theme: "light" | "dark") => {
-  const isDark = await page.locator("html").evaluate((el) => el.classList.contains("dark"));
-  if ((theme === "dark") !== isDark) await page.getByTestId("dev-theme-toggle").click();
+  await showTheme(page, theme);
   await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
 };
 

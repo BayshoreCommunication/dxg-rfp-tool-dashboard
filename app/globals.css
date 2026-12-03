@@ -1201,8 +1201,8 @@ strong {
   }
 }
 
-/* Local authenticated-app dark preview. The development-only toggle owns the
-   root `.dark` class; production keeps the existing light UI unchanged. */
+/* Dark mode for the signed-in app: the account menu's Dark mode switch sets the
+   root `.dark` class (lib/theme.ts). */
 .dark ::selection {
   background: #145a5f;
   color: #effeff;

@@ -1,7 +1,7 @@
 // No "use client": the page layout (a server component) reads the script as a string.
 
-// The member's light or dark choice, kept in this browser. With no choice saved, the theme the
-// server rendered stands (light in production; the local dark preview in development).
+// The member's light or dark choice, kept in this browser. With no choice saved, the page
+// stays light, as the server rendered it.
 export const THEME_STORAGE_KEY = "rfpilot:theme";
 export type Theme = "light" | "dark";
 

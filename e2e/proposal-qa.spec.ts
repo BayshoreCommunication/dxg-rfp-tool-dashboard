@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { showTheme } from "./support/theme";
 
 // Runs under playwright.onboarding.config.ts (conversations flag on, onboarding fixture backend).
 // Cross-screen quality checks for the proposal-creation flow: layout at three widths, and an
@@ -121,8 +122,7 @@ test.describe("accessibility across every builder section", () => {
       for (const step of [1, 2, 3, 4, 5, 7, 8, 9, 10]) {
         await page.goto(builder(step));
         await expect(page.getByTestId("proposal-process-list")).toBeVisible({ timeout: 20_000 });
-        const isDark = await page.locator("html").evaluate((element) => element.classList.contains("dark"));
-        if ((theme === "dark") !== isDark) await page.getByTestId("dev-theme-toggle").click();
+        await showTheme(page, theme);
         await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
         // Colours animate after a theme switch; measure the settled colours, not a mid-transition frame.
         await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { expectProposalWording } from "./support/wording";
+import { showTheme } from "./support/theme";
 
 // Settings > Security for each role, against the stub backend (e2e/support/securityPageFixture.mjs
 // with the role accounts of roleDashboardFixture.mjs). Owner decision, 2026-11-17: customers no
@@ -126,9 +127,7 @@ const coloursSettled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((animation) => !(animation instanceof CSSTransition) || animation.playState !== "running"));
 
 const setTheme = async (page: Page, theme: "light" | "dark") => {
-  const toggle = page.getByTestId("dev-theme-toggle");
-  // The development-only toggle can sit under page content on a phone, so it is activated directly.
-  if ((await toggle.getAttribute("aria-pressed")) !== String(theme === "dark")) await toggle.dispatchEvent("click");
+  await showTheme(page, theme);
   if (theme === "dark") await expect(page.locator("html")).toHaveClass(/dark/);
   else await expect(page.locator("html")).not.toHaveClass(/dark/);
   await coloursSettled(page);

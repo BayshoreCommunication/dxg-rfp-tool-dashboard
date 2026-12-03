@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { showTheme } from "./support/theme";
 
 // Runs under playwright.onboarding.config.ts (conversations flag on), like proposal-onboarding.
 
@@ -17,8 +18,7 @@ for (const theme of ["light", "dark"] as const) {
     test.setTimeout(60_000);
     await page.goto("/proposals/add-new-proposal");
     await expect(page.getByText("Let’s build your event proposal", { exact: true })).toBeVisible();
-    const isDark = await page.locator("html").evaluate((element) => element.classList.contains("dark"));
-    if ((theme === "dark") !== isDark) await page.getByTestId("dev-theme-toggle").click();
+    await showTheme(page, theme);
     await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
 
     // The starters and their hints are named.
@@ -56,8 +56,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.request.post(fixture, { data: { scan: "ready" } });
     await expect(page.getByText("Reading your brief").first()).toBeVisible({ timeout: 60_000 });
 
-    const isDark = await page.locator("html").evaluate((element) => element.classList.contains("dark"));
-    if ((theme === "dark") !== isDark) await page.getByTestId("dev-theme-toggle").click();
+    await showTheme(page, theme);
     await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
 
     // The rail shows the summary, the key questions, the details and the uploaded document.
@@ -120,8 +119,7 @@ for (const theme of ["light", "dark"] as const) {
     });
     await page.goto("/proposals/cccccccccccccccccccccccc/assistant");
     await expect(page.getByText(/Guided question 5 of 12/)).toBeVisible({ timeout: 30_000 });
-    const isDark = await page.locator("html").evaluate((element) => element.classList.contains("dark"));
-    if ((theme === "dark") !== isDark) await page.getByTestId("dev-theme-toggle").click();
+    await showTheme(page, theme);
     await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
 
     // The rail lists details, then key questions, in that order, and the details are read-only.
@@ -191,8 +189,7 @@ test.describe("proposal builder sections", () => {
         await page.request.post(fixture, { data: { reset: true } });
         await page.goto(builderUrl(step));
         await expect(page.getByTestId("proposal-process-list")).toBeVisible();
-        const isDark = await page.locator("html").evaluate((element) => element.classList.contains("dark"));
-        if ((theme === "dark") !== isDark) await page.getByTestId("dev-theme-toggle").click();
+        await showTheme(page, theme);
         await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
 
         // Colours animate after a theme switch; measure the settled colours, not a mid-transition frame.

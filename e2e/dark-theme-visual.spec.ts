@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { showTheme } from "./support/theme";
 
+// Signs in with Dark mode saved, as a member who turned it on in the account menu.
 const signIn = async (page: import("@playwright/test").Page) => {
+  await page.addInitScript(() => window.localStorage.setItem("rfpilot:theme", "dark"));
   await page.goto("/sign-in");
   await page
     .getByPlaceholder("name@company.com")
@@ -20,9 +23,6 @@ test("authenticated dashboard uses the admin dark palette", async ({
 }, testInfo) => {
   await signIn(page);
 
-  const localToggle = page.getByTestId("dev-theme-toggle");
-  await expect(localToggle).toBeVisible();
-  await expect(localToggle).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(page.getByTestId("layout-shell")).toHaveCSS(
     "background-color",
@@ -39,13 +39,13 @@ test("authenticated dashboard uses the admin dark palette", async ({
     "rgb(13, 29, 40)",
   );
 
-  await localToggle.click();
+  await showTheme(page, "light");
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   await expect(page.getByTestId("layout-shell")).toHaveCSS(
     "background-color",
     "rgb(244, 247, 250)",
   );
-  await localToggle.click();
+  await showTheme(page, "dark");
   await expect(page.locator("html")).toHaveClass(/dark/);
 
   const accessibility = await new AxeBuilder({ page })

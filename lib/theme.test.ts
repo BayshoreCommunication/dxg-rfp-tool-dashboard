@@ -17,7 +17,7 @@ describe("theme", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  test("a saved light choice turns off the development dark preview", () => {
+  test("a saved light choice wins over a dark page the server rendered", () => {
     document.documentElement.classList.add("dark");
     window.localStorage.setItem(THEME_STORAGE_KEY, "light");
     runInitScript();
