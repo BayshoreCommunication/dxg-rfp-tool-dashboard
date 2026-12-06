@@ -357,7 +357,7 @@ for (const [account, label] of [["admin", "Admin"], ["owner", "Owner"]] as const
     const ownTotals = account === "admin" ? (["1", "3", "2", "18", "0"] as const) : (["1", "2", "1", "7", "2"] as const);
     await expectStatValues(page, ownTotals);
     await expect(unreadPill(page)).toHaveText(account === "admin" ? "0 unread" : "1 unread");
-    await expect(statCards(page).getByTestId("dashboard-stat-cards-caption")).toContainText("Counts for the proposals you own.");
+    await expect(statCards(page).getByTestId("dashboard-stat-cards-caption")).toContainText("Proposal counts cover every proposal you can see;");
     await expectNoSummaryRow(page);
     // No Apply button and no "Sort by" list: filters apply as they change, columns sort.
     await expect(page.getByTestId("role-dashboard").getByRole("button", { name: "Apply" })).toHaveCount(0);
@@ -644,7 +644,7 @@ test.describe("Stat cards", () => {
       await signInAs(page, account);
       const cards = statCards(page);
       await expect(cards.getByRole("heading", { name: "Your totals" })).toBeVisible();
-      await expect(cards.getByTestId("dashboard-stat-cards-caption")).toContainText("Counts for the proposals you own. The view and filters below don't change them.");
+      await expect(cards.getByTestId("dashboard-stat-cards-caption")).toContainText("Proposal counts cover every proposal you can see; email counts cover the emails you sent. The view and filters below don't change them.");
       await expect(cards.locator("[data-dashboard-stat-card]")).toHaveCount(5);
       await expect(cards.getByRole("heading", { level: 3 })).toHaveText(CARDS.map((card) => card.title));
       await expectStatValues(page, values);

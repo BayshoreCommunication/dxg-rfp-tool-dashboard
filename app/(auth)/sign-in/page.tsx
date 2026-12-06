@@ -1,5 +1,6 @@
 import SigninPage from "@/components/auth/SigninPage";
 import { pendingView, readPendingTwoFactor } from "@/lib/server/twoFactorPending";
+import { safeCallbackPath, SESSION_EXPIRED_REASON } from "@/lib/auth/callbackUrl";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -37,11 +38,16 @@ export const metadata: Metadata = {
 const page = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; step?: string }>;
+  searchParams: Promise<{
+    error?: string;
+    step?: string;
+    callbackUrl?: string | string[];
+    reason?: string | string[];
+  }>;
 }) => {
   // Auth.js redirects here with ?error=AccessDenied (etc.) when an OAuth
   // sign-in fails — surface it in the form's error banner.
-  const { error, step } = await searchParams;
+  const { error, step, callbackUrl, reason } = await searchParams;
   // A Google sign-in that needs a second factor comes back with
   // ?step=two-factor; the challenge itself is in an httpOnly cookie.
   const pending = step === "two-factor" ? await readPendingTwoFactor() : null;
@@ -52,6 +58,8 @@ const page = async ({
           error ?? (step === "two-factor" && !pending ? "TwoFactorExpired" : undefined)
         }
         pendingTwoFactor={pending ? pendingView(pending) : null}
+        callbackUrl={safeCallbackPath(callbackUrl)}
+        sessionExpired={reason === SESSION_EXPIRED_REASON}
       />
     </div>
   );

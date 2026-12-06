@@ -82,6 +82,25 @@ const domainOf = (address: string) => address.slice(address.lastIndexOf("@") + 1
 type Navigate = (path: string) => void;
 const replaceLocation: Navigate = (path) => window.location.replace(path);
 
+// The legal pages live outside this app. Until their addresses are configured the names are
+// shown as plain text: a link to "#" went nowhere.
+const TERMS_URL = process.env.NEXT_PUBLIC_TERMS_URL?.trim() || "";
+const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL?.trim() || "";
+
+const LegalLink = ({ href, children }: { href: string; children: React.ReactNode }) =>
+  href ? (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-bold underline decoration-gray-300 underline-offset-2 transition-colors hover:text-black hover:decoration-black"
+    >
+      {children}
+    </a>
+  ) : (
+    <span className="font-bold">{children}</span>
+  );
+
 const SignupPage = ({
   navigate = replaceLocation,
   googleMatch = null,
@@ -497,19 +516,9 @@ const SignupPage = ({
 
       <p className="text-center text-[13px] font-medium text-gray-500">
         By continuing, you agree to our{" "}
-        <Link
-          href="#"
-          className="font-bold underline decoration-gray-300 underline-offset-2 transition-colors hover:text-black hover:decoration-black"
-        >
-          Terms of Service
-        </Link>{" "}
+        <LegalLink href={TERMS_URL}>Terms of Service</LegalLink>{" "}
         and{" "}
-        <Link
-          href="#"
-          className="font-bold underline decoration-gray-300 underline-offset-2 transition-colors hover:text-black hover:decoration-black"
-        >
-          Privacy Policy
-        </Link>
+        <LegalLink href={PRIVACY_URL}>Privacy Policy</LegalLink>
         .
       </p>
 

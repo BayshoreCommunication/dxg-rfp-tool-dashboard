@@ -487,3 +487,9 @@ export const optionsFromItems = (items: RfpListItem[]): { owners: FilterOption[]
     [...map].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   return { owners: sorted(owners), teams: sorted(teams) };
 };
+
+// Guards for pages a Viewer may not use (add, edit). Only roles that were actually read count: a
+// session whose roles couldn't be read is not treated as a Viewer here, so a hiccup reading the
+// token never locks a planner out of their own proposal. The backend refuses a Viewer's writes anyway.
+export const isKnownViewer = (roles: readonly string[] | null | undefined): boolean =>
+  Boolean(roles?.length) && dashboardRoleOf(roles) === "viewer";

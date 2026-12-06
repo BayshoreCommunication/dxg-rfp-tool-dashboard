@@ -158,7 +158,7 @@ describe("RoleDashboardView", () => {
     // The list is the whole organization's; the cards above it are this member's own and say so.
     const cards = within(statCards()!);
     expect(cards.getByTestId("dashboard-stat-cards-caption")).toHaveTextContent("Your totals");
-    expect(cards.getByTestId("dashboard-stat-cards-caption")).toHaveTextContent("Counts for the proposals you own. The view and filters below don't change them.");
+    expect(cards.getByTestId("dashboard-stat-cards-caption")).toHaveTextContent("Proposal counts cover every proposal you can see; email counts cover the emails you sent. The view and filters below don't change them.");
     expect(cards.getByTestId("stat-card-proposals-value")).toHaveTextContent("42");
     expect(cards.getAllByRole("listitem")).toHaveLength(5);
 
@@ -407,7 +407,7 @@ describe("RoleDashboardView", () => {
       render(<RoleDashboardView {...propsFor(role)} />);
       const cards = within(statCards()!);
       expect(cards.getByRole("heading", { name: "Your totals" })).toBeInTheDocument();
-      expect(cards.getByText("Counts for the proposals you own. The view and filters below don't change them.")).toBeInTheDocument();
+      expect(cards.getByText("Proposal counts cover every proposal you can see; email counts cover the emails you sent. The view and filters below don't change them.")).toBeInTheDocument();
       expect(cards.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/proposals", "/email", "/email", "/proposals", "/vendor-responses"]);
       expect(cards.getByTestId("stat-card-views-value")).toHaveTextContent("1,234");
       expect(cards.getByTestId("stat-card-vendor-responses-badge")).toHaveTextContent("3 unread");

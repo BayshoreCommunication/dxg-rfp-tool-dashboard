@@ -71,6 +71,32 @@ describe('SigninPage', () => {
     expect(mockSignIn).toHaveBeenCalledWith('pat@acme.test', 'correct-horse', false)
   })
 
+  it('returns to the callback page, says the session expired, and sends Remember me', async () => {
+    mockDiscover.mockResolvedValue({ success: true, method: 'password' })
+    mockSignIn.mockResolvedValue({ success: true, message: 'ok' })
+    render(<SigninPage navigate={replace} callbackUrl="/proposals?tab=open" sessionExpired />)
+    expect(screen.getByRole('status')).toHaveTextContent(/session expired/i)
+    fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }))
+    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/proposals?tab=open' })
+
+    await continueWith('pat@acme.test')
+    const remember = await screen.findByRole('checkbox', { name: 'Remember me' })
+    fireEvent.click(screen.getByText('Remember me'))
+    expect(remember).toBeChecked()
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-horse' } })
+    fireEvent.click(screen.getByRole('button', { name: /Sign In to Dashboard/ }))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/proposals?tab=open'))
+    expect(mockSignIn).toHaveBeenCalledWith('pat@acme.test', 'correct-horse', true)
+  })
+
+  it('tells a badly formatted email apart from an empty one', async () => {
+    render(<SigninPage />)
+    await continueWith('')
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter your email address.')
+    await continueWith('pat@')
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email address.')
+  })
+
   it('shows a refused password sign-in as a message', async () => {
     mockDiscover.mockResolvedValue({ success: true, method: 'password' })
     mockSignIn.mockResolvedValue({ success: false, code: 'WRONG_PASSWORD', message: 'Incorrect password. Please try again.' })

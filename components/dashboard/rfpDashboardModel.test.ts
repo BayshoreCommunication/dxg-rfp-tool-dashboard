@@ -2,6 +2,7 @@ import {
   dashboardErrorMessage,
   dashboardHref,
   dashboardRoleOf,
+  isKnownViewer,
   daysUntil,
   deadlineOf,
   dueLabel,
@@ -376,5 +377,16 @@ describe("role dashboards: reading backend payloads", () => {
     ]);
     expect(options.owners).toEqual([{ id: USER, name: "Alex Manager" }, { id: OTHER, name: "Priya Planner" }]);
     expect(options.teams).toEqual([{ id: TEAM, name: "Corporate Events" }]);
+  });
+});
+
+describe("isKnownViewer", () => {
+  it("is true only for roles that were read and hold nothing above Viewer", () => {
+    expect(isKnownViewer(["viewer"])).toBe(true);
+    expect(isKnownViewer(["viewer", "planner"])).toBe(false);
+    expect(isKnownViewer(["planner"])).toBe(false);
+    expect(isKnownViewer([])).toBe(false);
+    expect(isKnownViewer(null)).toBe(false);
+    expect(isKnownViewer(undefined)).toBe(false);
   });
 });

@@ -1,4 +1,7 @@
 import AddNewProposal from "@/components/proposals/AddNewProposal";
+import { isKnownViewer } from "@/components/dashboard/rfpDashboardModel";
+import { getMemberIdentity } from "@/lib/server/memberIdentity";
+import { redirect } from "next/navigation";
 
 // Live-AI calls (conversation replies, requirement extraction, draft
 // generation) routinely run 10-30s. Vercel's default function timeout is
@@ -12,6 +15,8 @@ const Page = async ({
   searchParams: Promise<{ proposalId?: string }>;
 }) => {
   const { proposalId } = await searchParams;
+  // A Viewer can't edit: every save would be refused. The list offers them Preview instead.
+  if (isKnownViewer((await getMemberIdentity()).roles)) redirect("/proposals");
 
   return (
     <div>

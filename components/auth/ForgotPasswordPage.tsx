@@ -228,6 +228,7 @@ const ForgotPasswordPage = () => {
           />
           <button
             type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword(!showPassword)}
             className="px-4 flex items-center justify-center text-gray-400 hover:text-primary transition-colors focus:outline-none"
           >

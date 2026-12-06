@@ -64,7 +64,7 @@ describe("TopCardItem", () => {
     const row = screen.getByRole("region", { name: "Your totals" });
     expect(within(row).getByRole("heading", { level: 2, name: "Your totals" })).toBeInTheDocument();
     expect(within(row).getByTestId("dashboard-stat-cards-caption")).toHaveTextContent(
-      "Counts for the proposals you own. The view and filters below don't change them.",
+      "Proposal counts cover every proposal you can see; email counts cover the emails you sent. The view and filters below don't change them.",
     );
   });
 

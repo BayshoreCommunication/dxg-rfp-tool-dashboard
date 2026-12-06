@@ -116,6 +116,20 @@ describe('ProposalTableList — empty state', () => {
     ])
   })
 
+  it('for a Viewer, offers no way to create a proposal', async () => {
+    mockGetProposals.mockResolvedValue(emptyPage())
+    const { unmount } = render(<ProposalTableList searchValue="" activeFilter="all" readOnly />)
+    const card = await screen.findByTestId('proposals-first-run', {}, LOAD_TIMEOUT)
+    expect(card).toHaveTextContent('Nothing shared with you yet')
+    expect(within(card).queryByRole('group', { name: 'Ways to start' })).not.toBeInTheDocument()
+    expect(document.querySelector('a[href*="add-new-proposal"]')).toBeNull()
+    unmount()
+
+    render(<ProposalTableList searchValue="" activeFilter="draft" readOnly />)
+    await waitFor(() => expect(screen.getByText('No draft proposals yet. Try another filter.')).toBeInTheDocument(), LOAD_TIMEOUT)
+    expect(screen.queryByText('New Proposal')).not.toBeInTheDocument()
+  })
+
   it('with an empty filter view, names the filter and keeps the New Proposal link', async () => {
     mockGetProposals.mockResolvedValue(emptyPage())
     render(<ProposalTableList searchValue="" activeFilter="draft" />)
@@ -371,6 +385,26 @@ describe('ProposalTableList — title link', () => {
       expect(screen.queryByRole('button', { name: 'Save a copy' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Preview' })).toBeInTheDocument()
+    })
+
+    it('a Viewer row hides Favorite, Copy URL, Team access and Share; a row granting edit keeps them', async () => {
+      mockGetProposals.mockResolvedValue(withFlags(false, false, false, { isActive: true, status: 'live' }))
+      const { unmount } = render(<ProposalTableList searchValue="" activeFilter="all" readOnly />)
+      await screen.findByRole('link', { name: 'Bayshore Summit 2026 (opens in a new tab)' }, LOAD_TIMEOUT)
+      expect(screen.queryByRole('button', { name: 'Mark as favorite' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Copy URL' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Team access' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Share' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Preview' })).toBeInTheDocument()
+      unmount()
+
+      mockGetProposals.mockResolvedValue(withFlags(true, true, true))
+      render(<ProposalTableList searchValue="" activeFilter="all" readOnly />)
+      await screen.findByRole('link', { name: 'Bayshore Summit 2026' }, LOAD_TIMEOUT)
+      expect(screen.getByRole('button', { name: 'Mark as favorite' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Copy URL' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Team access' })).toBeInTheDocument()
     })
 
     it('each action follows its own flag', async () => {

@@ -1,8 +1,10 @@
 "use client";
-import { Sparkles } from "lucide-react";
+import { PenSquare, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
-const TopHeader = () => {
+// The /email overview passes showCompose; the composer page itself reuses this header without it.
+const TopHeader = ({ showCompose = false }: { showCompose?: boolean }) => {
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -63,6 +65,15 @@ const TopHeader = () => {
           </p>
         </div>
 
+        {showCompose && (
+          <Link
+            href="/email/send-email"
+            className="inline-flex min-h-10 items-center gap-2 self-start rounded-xl bg-[#218ccb] px-4 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-[#1b78ae] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#218ccb]/40 sm:ml-auto sm:self-center"
+          >
+            <PenSquare size={14} aria-hidden="true" />
+            Compose email
+          </Link>
+        )}
       </div>
     </div>
   );

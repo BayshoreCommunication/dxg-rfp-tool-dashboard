@@ -146,8 +146,24 @@ const handleAuthenticatedRequest = (
 
   // --- UNAUTHENTICATED USER ON PROTECTED ROUTES ---
   if (!request.auth?.user || sessionExpired) {
+    // An API call made by a fetch cannot show a sign-in page: a redirect made
+    // it read the sign-in HTML as a 200 answer. Refuse it as JSON instead. An
+    // API address opened in the tab (an attachment link) still goes to sign-in.
+    if (
+      pathname.startsWith("/api/") &&
+      !isDocumentNavigation(request.method, request.headers)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: sessionExpired ? "SESSION_EXPIRED" : "UNAUTHENTICATED",
+          message: "Sign in to continue.",
+        },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const url = new URL("/sign-in", request.url);
-    url.searchParams.set("callbackUrl", pathname);
+    url.searchParams.set("callbackUrl", `${pathname}${request.nextUrl.search}`);
     if (sessionExpired) url.searchParams.set("reason", "session-expired");
     return NextResponse.redirect(url);
   }

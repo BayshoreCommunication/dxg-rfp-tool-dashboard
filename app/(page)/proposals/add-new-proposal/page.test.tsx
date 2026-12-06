@@ -29,6 +29,9 @@ jest.mock("@/components/proposals/ProposalsCreateProcess", () => ({
   default: () => <div data-testid="create-wizard" />,
 }));
 
+const mockIdentity = jest.fn(async (): Promise<{ userId: string | null; roles: string[] }> => ({ userId: "u1", roles: ["planner"] }));
+jest.mock("@/lib/server/memberIdentity", () => ({ getMemberIdentity: () => mockIdentity() }));
+
 // Declared outside the factory so its identity survives jest.resetModules().
 const mockRedirect = jest.fn((url: string) => {
   throw new Error(`NEXT_REDIRECT:${url}`);
@@ -58,6 +61,19 @@ describe("/proposals/add-new-proposal", () => {
   afterAll(() => {
     if (savedFlag === undefined) delete process.env.NEXT_PUBLIC_CONVERSATIONS_ENABLED;
     else process.env.NEXT_PUBLIC_CONVERSATIONS_ENABLED = savedFlag;
+  });
+
+  test.each(["true", "false"])("sends a Viewer back to the proposals list (conversations %s)", async (flag) => {
+    mockIdentity.mockResolvedValueOnce({ userId: "u1", roles: ["viewer"] });
+    const Page = await loadPage(flag);
+    await expect(Page({ searchParams: Promise.resolve({}) })).rejects.toThrow("NEXT_REDIRECT:/proposals");
+  });
+
+  test("does not treat a session whose roles couldn't be read as a Viewer", async () => {
+    mockIdentity.mockResolvedValueOnce({ userId: null, roles: [] });
+    const Page = await loadPage("true");
+    render(await Page({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByTestId("assistant-workspace")).toBeInTheDocument();
   });
 
   test("stays the start-something-new entry when no proposal exists yet", async () => {

@@ -8,8 +8,13 @@ const inputClass =
   "h-10 w-full rounded-md border border-[#e4e4e4] bg-white px-3 text-sm text-[#222628] outline-none focus:border-primary focus:ring-1 focus:ring-primary/20";
 const selectClass = inputClass + " appearance-none pr-8";
 
-const InfoDot = () => (
-  <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#7b7ec8] text-[10px] font-bold text-white">
+// A hover hint. It sits inside a <label>, so it stays out of the label's accessible name.
+const InfoDot = ({ hint }: { hint: string }) => (
+  <span
+    title={hint}
+    aria-hidden="true"
+    className="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full bg-[#7b7ec8] text-[10px] font-bold text-white"
+  >
     i
   </span>
 );
@@ -74,7 +79,7 @@ const ProposalsSettings = ({ value, onChange }: ProposalsSettingsProps) => {
             className="mb-2 flex items-center justify-between text-sm font-semibold text-[#969798]"
           >
             <span>Proposal Expiry Date</span>
-            <InfoDot />
+            <InfoDot hint="How long a proposal stays open after you send it. None means it doesn't expire." />
           </label>
           <div className="relative">
             <select
@@ -202,7 +207,7 @@ const ProposalsSettings = ({ value, onChange }: ProposalsSettingsProps) => {
                   />
                   Call
                 </span>
-                <InfoDot />
+                <InfoDot hint="The phone number shown on your proposals when Call is on." />
               </label>
               <input
                 className={inputClass + " bg-white"}
@@ -252,25 +257,19 @@ const ProposalsSettings = ({ value, onChange }: ProposalsSettingsProps) => {
               className="mb-2 flex items-center justify-between text-sm font-semibold text-[#969798]"
             >
               <span>Send Signed Proposal To Teammate</span>
-              <InfoDot />
+              <InfoDot hint="This teammate is added automatically as a recipient when you email a proposal. Saved with the other settings." />
             </label>
-            <div className="flex overflow-hidden rounded-md border border-[#e4e4e4] bg-white">
-              <input
-                id="teammateEmail"
-                className="h-10 w-full px-3 text-sm text-[#222628] outline-none"
-                placeholder="example@email.com"
-                value={value.teammateEmail}
-                onChange={(e) =>
-                  onChange({ ...value, teammateEmail: e.target.value })
-                }
-              />
-              <button
-                type="button"
-                className="w-11 border-l border-[#e4e4e4] text-xs font-semibold text-[#218ccb] hover:bg-[#f2f4f8]"
-              >
-                Add
-              </button>
-            </div>
+            {/* The Save button saves this with the rest of the settings. A separate "Add"
+                button here did nothing, so it is gone. */}
+            <input
+              id="teammateEmail"
+              className={inputClass}
+              placeholder="example@email.com"
+              value={value.teammateEmail}
+              onChange={(e) =>
+                onChange({ ...value, teammateEmail: e.target.value })
+              }
+            />
           </div>
 
          

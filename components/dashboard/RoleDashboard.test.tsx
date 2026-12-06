@@ -219,7 +219,7 @@ describe("RoleDashboard", () => {
     expect(mockedVendorResponses.mock.calls).toEqual([[{ page: 1, limit: 1 }]]);
     expect(["proposals", "sent", "clicked", "views", "vendor-responses"].map(cardValue)).toEqual(["6", "22", "14", "1,234", "14"]);
     expect(screen.getByTestId("stat-card-vendor-responses-badge")).toHaveTextContent("3 unread");
-    expect(within(statCards()!).getByText("Counts for the proposals you own. The view and filters below don't change them.")).toBeInTheDocument();
+    expect(within(statCards()!).getByText("Proposal counts cover every proposal you can see; email counts cover the emails you sent. The view and filters below don't change them.")).toBeInTheDocument();
   });
 
   test("a failed overview leaves its cards unavailable, with no made-up zeros, and the rest of the dashboard renders", async () => {

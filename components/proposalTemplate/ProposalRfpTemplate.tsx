@@ -4,7 +4,8 @@ import { resolveMonitorSize, resolveScreenSize } from "@/components/proposals/sc
 import { cameraPlanSummary, type CameraPlan } from "@/components/proposals/cameraPlan";
 import { ensureLedWallSlots, ledWallCount, normalizeLedWalls, type LedWallPlan } from "@/components/proposals/ledWallPlan";
 import { STANDALONE_VIDEO_RECORDING_STEP_ENABLED } from "@/lib/proposals/proposalExperience";
-import { formatAppDate } from "@/lib/dateFormat";
+import { formatAppDate, formatAppDateTime } from "@/lib/dateFormat";
+import { toEventZoneDisplay } from "@/components/proposals/ProposalsProcess.tsx/eventTimeZone";
 
 /* ─── CSS matching ProposalTemplate.html design ─── */
 const TEMPLATE_CSS = `
@@ -228,6 +229,14 @@ const arr = (v: unknown): string[] =>
   Array.isArray(v) ? (v as unknown[]).map((x) => p(x)).filter(Boolean) : [];
 
 const fmtDate = (v?: string): string => (v ? formatAppDate(v, v) : "");
+
+/* Room times are stored as ISO instants (eventTimeZone.ts). Read them back on the venue's wall
+   clock, the way the planner entered them; a value that isn't a date is shown as written. */
+const fmtVenueDateTime = (v: string, timeZone?: string): string => {
+  if (!v) return "";
+  const displayed = toEventZoneDisplay(v, timeZone);
+  return displayed ? formatAppDateTime(displayed, v) : v;
+};
 
 const yn = (v: unknown): string => {
   const s = p(v);
@@ -488,12 +497,12 @@ export default function ProposalRfpTemplate({ proposal }: { proposal: RfpProposa
               value={[fmtDate(p(entry.scheduleDate)), p(entry.scheduleDay)].filter(Boolean).join(" — ")}
             />
             <InfoRow label="Attendees" value={p(entry.estimatedAttendees)} />
-            <InfoRow label="Show Start" value={p(entry.showStartDateTime)} />
-            <InfoRow label="Show End" value={p(entry.showEndDateTime)} />
+            <InfoRow label="Show Start" value={fmtVenueDateTime(p(entry.showStartDateTime), p(vs.timeZone))} />
+            <InfoRow label="Show End" value={fmtVenueDateTime(p(entry.showEndDateTime), p(vs.timeZone))} />
           </div>
         ))}
-        <InfoRow label="Load In" value={p(room.loadInDateTime)} />
-        <InfoRow label="Rehearsal" value={p(room.rehearsalDateTime)} />
+        <InfoRow label="Load In" value={fmtVenueDateTime(p(room.loadInDateTime), p(vs.timeZone))} />
+        <InfoRow label="Rehearsal" value={fmtVenueDateTime(p(room.rehearsalDateTime), p(vs.timeZone))} />
         <InfoRow label="Stage Dimensions" value={p(room.stageDimensions)} />
 
         {/* Audio */}
@@ -671,7 +680,7 @@ export default function ProposalRfpTemplate({ proposal }: { proposal: RfpProposa
             <p>{p(ev.eventObjectives)}</p>
           ) : (
             <p>
-              {eventName} is a {p(ev.eventFormat) || "live"} event
+              {eventName} is {/^[aeiou]/i.test(p(ev.eventFormat) || "live") ? "an" : "a"} {p(ev.eventFormat) || "live"} event
               {org ? ` for ${org}` : ""}
               {p(vs.venueName) ? ` at ${p(vs.venueName)}` : ""}
               {[p(vs.venueCity), p(vs.venueState)].filter(Boolean).length > 0 ? `, ${[p(vs.venueCity), p(vs.venueState)].filter(Boolean).join(", ")}` : ""}.

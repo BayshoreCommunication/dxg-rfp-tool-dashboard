@@ -211,7 +211,7 @@ const OnboardingWizard = ({
       return;
     }
     void run(async () => {
-      const result = await saveOrganizationDetailsAction({ ...details, name: details.name.trim() });
+      const result = await saveOrganizationDetailsAction({ ...details, name: details.name.trim(), eventsPerYear: events });
       if (!result.success) {
         fail(errorFor(result, "We couldn't save your company details. Try again."));
         return;
@@ -393,7 +393,9 @@ const OnboardingWizard = ({
                 placeholder="12"
                 value={details.eventsPerYear}
                 disabled={busy}
-                onChange={(e) => setDetail("eventsPerYear", e.target.value.replace(/[^\d]/g, ""))}
+                // Kept as typed: stripping non-digits turned "-5" into "5" without a word. Continue
+                // checks it and says what's wrong.
+                onChange={(e) => setDetail("eventsPerYear", e.target.value)}
               />
             </div>
           </form>

@@ -130,6 +130,28 @@ describe("proxy: every other session is handled as before", () => {
     expect(result.location).toBe("/sign-in?callbackUrl=%2Fproposals");
   });
 
+  it("keeps the query string in the callback", async () => {
+    const result = await run("/proposals?tab=open", null);
+    expect(result.location).toBe("/sign-in?callbackUrl=%2Fproposals%3Ftab%3Dopen");
+  });
+
+  it("refuses a signed-out API fetch as JSON instead of redirecting it", async () => {
+    for (const [session, code] of [[null, "UNAUTHENTICATED"], [expired, "SESSION_EXPIRED"]] as const) {
+      for (const init of [{ headers: FETCH }, { method: "POST", headers: { accept: "application/json" } }]) {
+        const result = await run("/api/ai-assistant/proposals", session, init);
+        expect(result.status).toBe(401);
+        expect(result.location).toBeNull();
+        expect(await result.response.json()).toMatchObject({ success: false, code });
+      }
+    }
+  });
+
+  it("still sends an API address opened in the tab to sign-in", async () => {
+    const result = await run("/api/support/attachments/t/a", null);
+    expect(result.status).toBe(307);
+    expect(result.location).toBe("/sign-in?callbackUrl=%2Fapi%2Fsupport%2Fattachments%2Ft%2Fa");
+  });
+
   it("does not look at the session for public and Auth.js paths", async () => {
     for (const path of ["/api/auth/organization-blocked", "/api/auth/session", "/proposal-view/abc", "/invite/token"]) {
       expect((await run(path, blocked)).passedThrough).toBe(true);

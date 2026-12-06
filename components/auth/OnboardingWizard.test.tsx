@@ -77,6 +77,18 @@ describe('OnboardingWizard', () => {
     expect(mockInvite).not.toHaveBeenCalled()
   })
 
+  it('refuses a negative or non-numeric events count instead of rewriting it', async () => {
+    render(<OnboardingWizard firstName="Pat" profile={profile()} navigate={jest.fn()} />)
+    fireEvent.change(screen.getByLabelText('Company name'), { target: { value: 'Acme Events' } })
+    fireEvent.change(screen.getByLabelText('Organization type'), { target: { value: 'agency' } })
+    fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'America/Chicago' } })
+    fireEvent.change(screen.getByLabelText('Events per year (optional)'), { target: { value: '-5' } })
+    expect(screen.getByLabelText('Events per year (optional)')).toHaveValue('-5')
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(mockSaveDetails).not.toHaveBeenCalled()
+  })
+
   it('offers only the United States and US time zones', () => {
     render(<OnboardingWizard firstName="Pat" profile={profile({ timeZone: 'Asia/Dhaka', country: 'BD' })} navigate={jest.fn()} />)
     const country = screen.getByLabelText('Country') as HTMLSelectElement

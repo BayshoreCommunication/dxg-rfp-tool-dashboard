@@ -585,18 +585,20 @@ export default function ProposalTableList({
             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               No proposals yet
             </p>
+            {/* A Viewer can't create proposals (the backend refuses it), so they get no
+                starters: just where shared proposals will appear. */}
             <h2
               id="proposals-first-run-title"
               className="mt-2 text-balance text-2xl font-bold tracking-tight text-slate-900"
             >
-              Create your first proposal
+              {readOnly ? "Nothing shared with you yet" : "Create your first proposal"}
             </h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">
-              RFPilot turns your event details into an AV production proposal,
-              the request you send to vendors so they can quote. Nothing goes
-              out until you pick vendors.
+              {readOnly
+                ? "Proposals your teammates share with you will appear here."
+                : "RFPilot turns your event details into an AV production proposal, the request you send to vendors so they can quote. Nothing goes out until you pick vendors."}
             </p>
-            <StarterLinks className="mt-6" />
+            {!readOnly && <StarterLinks className="mt-6" />}
           </section>
         ) : proposals.length === 0 ? (
           <div className="rounded-3xl border border-slate-200 bg-white py-12 px-6 text-center shadow-sm">
@@ -610,6 +612,7 @@ export default function ProposalTableList({
                 : `No ${EMPTY_FILTER_LABEL[activeFilter]} proposals yet. Try another filter.`}
             </p>
 
+            {!readOnly && (
             <div className="mt-7 mx-auto max-w-[180px]">
               <Link
                 href="/proposals/add-new-proposal"
@@ -621,6 +624,7 @@ export default function ProposalTableList({
                 New Proposal
               </Link>
             </div>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
@@ -700,6 +704,10 @@ export default function ProposalTableList({
               // One rule for the Edit action and the title, so they can never disagree: an
               // archived row offers neither, and a member who can't edit gets the preview.
               const editOffered = !isArchiveView && permissions.canEdit;
+              // A Viewer's row: the page is read-only and the row grants no edit. Favourite,
+              // Copy URL, Team access and Share are then hidden (the backend refuses each).
+              // A row that grants edit keeps them, as the row's flags win over the page rule.
+              const viewerRow = readOnly && !permissions.canEdit;
               const titleLink = isArchiveView
                 ? null
                 : editOffered
@@ -843,8 +851,9 @@ export default function ProposalTableList({
 
                     <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:w-auto lg:shrink-0">
                       <div className="flex items-center gap-2">
-                        {/* Favorite button — hidden for copies (copies cannot be favourited) */}
-                        {!isCopy && (
+                        {/* Favorite button — hidden for copies (copies cannot be favourited) and
+                            for a Viewer, whose favourite the backend refuses (proposal:write). */}
+                        {!isCopy && !viewerRow && (
                           <button
                             type="button"
                             aria-label={proposal?.isFavorite ? "Remove favorite" : "Mark as favorite"}
@@ -895,12 +904,16 @@ export default function ProposalTableList({
                         </div>
                       ) : (
                         <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:items-center">
-                          <ActionButton
-                            icon={<Copy size={14} />}
-                            label={copyingLinkId === proposal._id ? "Creating link..." : "Copy URL"}
-                            onClick={() => void handleCopyProposalUrl(proposal._id, proposalSlug)}
-                            disabled={copyingLinkId !== null}
-                          />
+                          {/* Copy URL creates a public link (proposal:publish), Share sends to
+                              vendors and Team access manages sharing: none is open to a Viewer. */}
+                          {!viewerRow && (
+                            <ActionButton
+                              icon={<Copy size={14} />}
+                              label={copyingLinkId === proposal._id ? "Creating link..." : "Copy URL"}
+                              onClick={() => void handleCopyProposalUrl(proposal._id, proposalSlug)}
+                              disabled={copyingLinkId !== null}
+                            />
+                          )}
                           <ActionLink
                             href={previewHref}
                             label="Preview"
@@ -914,11 +927,13 @@ export default function ProposalTableList({
                               icon={<Edit3 size={14} />}
                             />
                           )}
-                          <ActionLink
-                            href={`/proposals/${encodeURIComponent(proposal._id)}/access`}
-                            label="Team access"
-                            icon={<Users size={14} />}
-                          />
+                          {!viewerRow && (
+                            <ActionLink
+                              href={`/proposals/${encodeURIComponent(proposal._id)}/access`}
+                              label="Team access"
+                              icon={<Users size={14} />}
+                            />
+                          )}
                           {!isCopy && permissions.canDuplicate && (
                             <ActionButton
                               icon={<CopyPlus size={14} />}
@@ -949,7 +964,7 @@ export default function ProposalTableList({
                           {/* Only a live (published) proposal can be sent to
                               vendors; a draft or offline one keeps the slot but
                               says why it cannot be shared yet. */}
-                          {isLive ? (
+                          {viewerRow ? null : isLive ? (
                             <ActionLink
                               href={`/email/send-email?proposalId=${proposal._id}`}
                               label="Share"

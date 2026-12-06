@@ -3,6 +3,7 @@
 import { discoverSignInMethodAction, signInAction } from "@/app/actions/auth";
 import type { PendingTwoFactorView } from "@/lib/auth/twoFactor";
 import { normalizeSsoEmail, ssoErrorMessage, ssoStartPath } from "@/lib/auth/sso";
+import { DEFAULT_SIGNED_IN_PATH, SESSION_EXPIRED_MESSAGE } from "@/lib/auth/callbackUrl";
 import { Building2, Check, Eye, EyeOff, KeyRound, Mail, Quote, ShieldCheck } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
@@ -66,6 +67,8 @@ const SigninPage = ({
   authError,
   pendingTwoFactor,
   navigate = replaceLocation,
+  callbackUrl = DEFAULT_SIGNED_IN_PATH,
+  sessionExpired = false,
 }: {
   // ?error= from Auth.js, the backend SSO callback or /api/sso/start.
   authError?: string;
@@ -73,6 +76,10 @@ const SigninPage = ({
   // step pending.
   pendingTwoFactor?: PendingTwoFactorView | null;
   navigate?: Navigate;
+  // Where to go once signed in: ?callbackUrl=, already checked by safeCallbackPath on the page.
+  callbackUrl?: string;
+  // ?reason=session-expired: say why the member is back on the sign-in page.
+  sessionExpired?: boolean;
 }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -85,7 +92,7 @@ const SigninPage = ({
   );
   const [error, setError] = useState(() => (authError ? ssoErrorMessage(authError) : ""));
 
-  const goToDashboard = () => navigate("/dashboard");
+  const goToDashboard = () => navigate(callbackUrl);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,7 +124,7 @@ const SigninPage = ({
     e.preventDefault();
     const address = normalizeSsoEmail(email);
     if (!address) {
-      setError("Enter your email address.");
+      setError(email.trim() ? "Enter a valid email address." : "Enter your email address.");
       return;
     }
     setLoading(true);
@@ -173,13 +180,21 @@ const SigninPage = ({
       />
 
       <AuthError message={error} />
+      {sessionExpired && !error ? (
+        <div
+          role="status"
+          className="mb-6 rounded-xl border border-amber-100 bg-amber-50 p-4 text-center text-sm font-medium text-amber-700"
+        >
+          {SESSION_EXPIRED_MESSAGE}
+        </div>
+      ) : null}
 
       {/* Google and Microsoft are a choice made instead of typing an email;
           once the email has picked password or company sign-in, they go. */}
       {stage === "email" ? (
         <>
           <GoogleButton
-            onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+            onClick={() => signIn("google", { callbackUrl })}
             disabled={loading}
             spacing="mb-4"
           />
@@ -265,13 +280,19 @@ const SigninPage = ({
           {/* Options Row */}
           <div className="mb-8 flex items-center justify-between px-2">
             <label className="group flex cursor-pointer items-center gap-2.5">
+              <input
+                type="checkbox"
+                className="peer sr-only"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
               <div
-                className={`flex h-5 w-5 items-center justify-center rounded-[6px] border-[1.5px] transition-all duration-300 ${
+                aria-hidden="true"
+                className={`flex h-5 w-5 items-center justify-center rounded-[6px] border-[1.5px] transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 ${
                   rememberMe
                     ? "border-primary bg-primary shadow-[0_2px_8px_rgba(47,198,245,0.3)]"
                     : "border-gray-200 bg-white group-hover:border-gray-300"
                 }`}
-                onClick={() => setRememberMe(!rememberMe)}
               >
                 <Check
                   className={`h-3 w-3 text-white transition-transform duration-300 ${

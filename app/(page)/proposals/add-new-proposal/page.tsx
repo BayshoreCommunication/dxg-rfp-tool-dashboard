@@ -5,6 +5,8 @@ import { loadRfpUsage } from "@/components/entitlements/planGate";
 import { redirect } from "next/navigation";
 import { getTemplateAccessAction } from "@/app/actions/proposalTemplates";
 import StartFromTemplate from "@/components/organization/templates/StartFromTemplate";
+import { isKnownViewer } from "@/components/dashboard/rfpDashboardModel";
+import { getMemberIdentity } from "@/lib/server/memberIdentity";
 
 // Live-AI calls (conversation replies, requirement extraction, draft
 // generation) routinely run 10-30s. Vercel's default function timeout is
@@ -20,6 +22,9 @@ const Page = async ({
   searchParams: Promise<{ proposalId?: string; start?: string }>;
 }) => {
   const { proposalId, start } = await searchParams;
+  // A Viewer can't create or edit proposals: the backend refuses the save, so don't let them fill
+  // one in. They read proposals from the list, through Preview.
+  if (isKnownViewer((await getMemberIdentity()).roles)) redirect("/proposals");
   // A first-run dashboard or empty proposals list can arrive with the
   // starter already chosen; anything else is ignored.
   const initialStarter =

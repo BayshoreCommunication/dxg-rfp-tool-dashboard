@@ -47,7 +47,7 @@ const StatCard = ({ id, title, value, icon, gradient, href, actionLabel, badge, 
           {React.cloneElement(icon, { className: "w-6 h-6 text-white" })}
         </div>
         {badge && (
-          <div data-testid={`stat-card-${id}-badge`} className="rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+          <div data-testid={`stat-card-${id}-badge`} className="shrink-0 whitespace-nowrap rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
             {badge}
           </div>
         )}
@@ -130,7 +130,7 @@ export default function TopCardItem({ stats }: { stats: DashboardStats }) {
       <div data-testid="dashboard-stat-cards-caption">
         <h2 id="dashboard-stat-cards-title" className="text-base font-bold text-slate-900">Your totals</h2>
         <p className="mt-0.5 text-xs text-slate-600">
-          Counts for the proposals you own. The view and filters below don&apos;t change them.
+          Proposal counts cover every proposal you can see; email counts cover the emails you sent. The view and filters below don&apos;t change them.
         </p>
       </div>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-5">
