@@ -230,25 +230,41 @@ const SigninPage = ({
       {stage === "password" ? (
         <form onSubmit={handleSignIn}>
           <div className="mb-6 space-y-4">
-            <AuthField
-              id="sign-in-email"
-              label="Email Address"
-              icon={<Mail className="h-5 w-5" strokeWidth={2} />}
-              type="email"
-              autoComplete="email"
-              placeholder="name@company.com"
-              value={email}
-              readOnly
-              trailing={
+            {/* The chosen email, shown whole: a long address wraps instead of being cut off by
+                the input's width. The read-only input stays for screen readers and for
+                password managers, which pair the saved password with this username. */}
+            <div>
+              <label htmlFor="sign-in-email" className="mb-2 block text-[13px] font-bold text-gray-700">
+                Email Address
+              </label>
+              <div className="flex items-center rounded-2xl border border-gray-200 bg-gray-50/50">
+                <div className="shrink-0 pl-4 pr-3 text-gray-400">
+                  <Mail className="h-5 w-5" strokeWidth={2} />
+                </div>
+                <input
+                  id="sign-in-email"
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  readOnly
+                  className="sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  data-testid="sign-in-email-value"
+                  className="min-w-0 flex-1 py-4 text-[15px] font-semibold leading-snug text-gray-900 [overflow-wrap:anywhere]"
+                >
+                  {email}
+                </span>
                 <button
                   type="button"
                   onClick={changeEmail}
-                  className="px-4 text-[13px] font-bold text-primary hover:text-blue-500"
+                  className="shrink-0 self-stretch px-4 text-[13px] font-bold text-primary hover:text-blue-500"
                 >
                   Change
                 </button>
-              }
-            />
+              </div>
+            </div>
             <AuthField
               id="sign-in-password"
               label="Password"
