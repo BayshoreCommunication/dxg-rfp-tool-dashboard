@@ -1,5 +1,6 @@
 /* Accept-invite page (ORG-205): the parts with no I/O. */
 
+import { USE_LINKED_PROVIDER, linkedProviderMessage, readLinkedProviderCode } from "./linkedProvider";
 import { ORGANIZATION_BLOCKED_MESSAGE } from "./organizationBlocked";
 import { hasSsoErrorMessage, ORGANIZATION_SETUP_REQUIRED_MESSAGE, ssoErrorMessage } from "./sso";
 
@@ -105,6 +106,12 @@ export type InvitationErrorView =
 export const invitationErrorView = (code: unknown): InvitationErrorView => {
   if (isDeadLinkCode(code)) {
     return { kind: "dead-link", code, ...DEAD_LINK_COPY[code] };
+  }
+  // A password refused on a Google or Microsoft account: name the provider (its buttons are
+  // on the page), never "incorrect password".
+  const linkedProviders = typeof code === "string" ? readLinkedProviderCode(code) : null;
+  if (linkedProviders) {
+    return { kind: "form", code: USE_LINKED_PROVIDER, message: linkedProviderMessage(linkedProviders) };
   }
   // Microsoft / company SSO and Require SSO refusals come back here too.
   const known =

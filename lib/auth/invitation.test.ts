@@ -21,6 +21,15 @@ describe('invitationErrorView', () => {
     expect(`${view.title} ${view.message}`).not.toContain(code)
   })
 
+  it('points a refused password on a Google or Microsoft account at the provider, never "incorrect"', () => {
+    const google = invitationErrorView('USE_LINKED_PROVIDER:google')
+    expect(google).toEqual({ kind: 'form', code: 'USE_LINKED_PROVIDER', message: expect.stringMatching(/Continue with Google/) })
+    const unknown = invitationErrorView('USE_LINKED_PROVIDER')
+    expect(unknown.message).toMatch(/Google or Microsoft/)
+    expect(`${google.message} ${unknown.message}`).not.toMatch(/incorrect/i)
+    expect(invitationErrorView('WRONG_PASSWORD').message).toMatch(/Incorrect password/)
+  })
+
   it('gives each dead-link code a different title', () => {
     const titles = DEAD_LINK_CODES.map((code) => {
       const view = invitationErrorView(code)

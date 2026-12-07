@@ -35,6 +35,7 @@ import {
 } from "@/lib/server/twoFactorPending";
 import { googleDomainMatchRedirect, googleSignInExtras } from "@/lib/server/googleSignup";
 import { takeSsoBind } from "@/lib/server/ssoBind";
+import { USE_LINKED_PROVIDER, linkedProviderCode, parseLinkedProviders } from "@/lib/auth/linkedProvider";
 
 class DashboardCredentialsSignin extends CredentialsSignin {
   constructor(code: string) {
@@ -207,7 +208,12 @@ export const { auth, signIn, signOut, handlers, unstable_update } = NextAuth({
             password: credentials.password,
           });
           if (!response.ok) {
-            const errorCode = backendErrorCode(data, response.status, "credentials");
+            const backendCode = backendErrorCode(data, response.status, "credentials");
+            // The page names the provider, so its list travels in the code (linkedProvider.ts).
+            const errorCode =
+              backendCode === USE_LINKED_PROVIDER
+                ? linkedProviderCode(parseLinkedProviders(data?.providers))
+                : backendCode;
             logSignInFailure(
               "credentials",
               credentials.email,
@@ -333,7 +339,11 @@ export const { auth, signIn, signOut, handlers, unstable_update } = NextAuth({
         try {
           const { response, data } = await postToBackend(path, body);
           if (!response.ok) {
-            const errorCode = backendErrorCode(data, response.status, "INVITATION_ERROR");
+            const backendCode = backendErrorCode(data, response.status, "INVITATION_ERROR");
+            const errorCode =
+              backendCode === USE_LINKED_PROVIDER
+                ? linkedProviderCode(parseLinkedProviders(data?.providers))
+                : backendCode;
             logSignInFailure("invitation", email, "backend refused invitation accept", {
               status: response.status,
               errorCode,

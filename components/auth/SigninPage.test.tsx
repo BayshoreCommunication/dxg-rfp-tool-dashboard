@@ -151,6 +151,65 @@ describe('SigninPage', () => {
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
   })
 
+  it('sends an account made with Google to Google instead of a password form', async () => {
+    mockDiscover.mockResolvedValue({ success: true, method: 'social', providers: ['google'] })
+    render(<SigninPage callbackUrl="/proposals" />)
+    await continueWith('pat@gmail.test')
+    expect(await screen.findByText(/signs in with Google/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Continue with Microsoft/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Set a password' })).toHaveAttribute('href', '/forgot-password')
+    fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }))
+    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/proposals' }, { login_hint: 'pat@gmail.test' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use a different email' }))
+    expect(screen.getByLabelText('Email Address')).toHaveValue('pat@gmail.test')
+    expect(screen.queryByText(/signs in with Google/)).not.toBeInTheDocument()
+  })
+
+  it('names Microsoft for an account made with Microsoft, and offers both when unsure which', async () => {
+    mockDiscover.mockResolvedValueOnce({ success: true, method: 'social', providers: ['microsoft'] })
+    const { unmount } = render(<SigninPage />)
+    await continueWith('sam@outlook.test')
+    expect(await screen.findByText(/signs in with Microsoft/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Continue with Microsoft/ })).toHaveAttribute('href', '/api/sso/start?kind=microsoft')
+    expect(screen.queryByRole('button', { name: /Continue with Google/ })).not.toBeInTheDocument()
+    unmount()
+
+    mockDiscover.mockResolvedValueOnce({ success: true, method: 'social', providers: [] })
+    render(<SigninPage />)
+    await continueWith('lee@example.test')
+    expect(await screen.findByText(/signs in with Google or Microsoft/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Continue with Microsoft/ })).toBeInTheDocument()
+  })
+
+  it('offers Google beside the password form for an older account linked to it', async () => {
+    mockDiscover.mockResolvedValue({ success: true, method: 'password', providers: ['google'] })
+    render(<SigninPage />)
+    await continueWith('old@gmail.test')
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+    expect(screen.getByText(/linked to Google sign-in/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeInTheDocument()
+  })
+
+  it('points a refused password at the linked provider instead of saying it is incorrect', async () => {
+    mockDiscover.mockResolvedValue({ success: true, method: 'password' })
+    mockSignIn.mockResolvedValue({
+      success: false,
+      code: 'USE_LINKED_PROVIDER',
+      providers: ['google'],
+      message: 'This account is set up for Google sign-in. Continue with Google, or use Forgot password to set a password.',
+    })
+    render(<SigninPage />)
+    await continueWith('pat@gmail.test')
+    fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'guess' } })
+    fireEvent.click(screen.getByRole('button', { name: /Sign In to Dashboard/ }))
+    expect(await screen.findByText(/set up for Google sign-in/)).toBeInTheDocument()
+    expect(screen.queryByText(/incorrect/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeInTheDocument()
+  })
+
   it('starts Google through NextAuth', () => {
     render(<SigninPage />)
     fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }))
