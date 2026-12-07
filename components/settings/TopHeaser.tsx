@@ -74,7 +74,9 @@ const TopHeader = () => {
         </div>
       </div>
 
-      <nav aria-label="Settings sections" className="relative mt-5 flex gap-1 overflow-x-auto border-b border-[#e4e4e4]">
+      {/* Phones wrap the six sections onto two lines; a sideways scroll hid Templates and cut
+          Vendors in half with nothing to show there was more. */}
+      <nav aria-label="Settings sections" className="relative mt-5 flex flex-wrap gap-x-1 border-b border-[#e4e4e4] sm:flex-nowrap sm:overflow-x-auto">
         {sections.map((link) => {
           const active = (pathname ?? "/settings") === link.href;
           return (
