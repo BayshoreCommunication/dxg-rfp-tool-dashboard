@@ -97,6 +97,17 @@ describe('SigninPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email address.')
   })
 
+  it('asks only for the password when it is left blank on the password step', async () => {
+    mockDiscover.mockResolvedValue({ success: true, method: 'password' })
+    render(<SigninPage navigate={replace} />)
+    await continueWith('pat@acme.test')
+    await screen.findByLabelText('Password')
+    fireEvent.click(screen.getByRole('button', { name: /Sign In to Dashboard/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please enter your password.')
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/email/i)
+    expect(mockSignIn).not.toHaveBeenCalled()
+  })
+
   it('shows a refused password sign-in as a message', async () => {
     mockDiscover.mockResolvedValue({ success: true, method: 'password' })
     mockSignIn.mockResolvedValue({ success: false, code: 'WRONG_PASSWORD', message: 'Incorrect password. Please try again.' })
@@ -283,11 +294,13 @@ describe('SignupPage', () => {
     expect(mockSignIn).toHaveBeenCalledWith('pat@acme.test', 'correct-horse-9', false)
   })
 
-  it('stops an unusable email before the server', () => {
+  it('stops an unusable email before the server, telling malformed apart from empty', () => {
     render(<SignupPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter your work email address.')
     fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'pat' } })
     fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }))
-    expect(screen.getByRole('alert')).toHaveTextContent(/work email/)
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid work email address.')
     expect(mockSendOtp).not.toHaveBeenCalled()
   })
 
