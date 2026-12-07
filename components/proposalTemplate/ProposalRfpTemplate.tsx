@@ -7,7 +7,7 @@ import { STANDALONE_VIDEO_RECORDING_STEP_ENABLED } from "@/lib/proposals/proposa
 import { formatAppDate, formatAppDateTime } from "@/lib/dateFormat";
 import { toEventZoneDisplay } from "@/components/proposals/ProposalsProcess.tsx/eventTimeZone";
 
-/* ─── CSS matching ProposalTemplate.html design ─── */
+/* ─── Proposal document styles ─── */
 const TEMPLATE_CSS = `
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
