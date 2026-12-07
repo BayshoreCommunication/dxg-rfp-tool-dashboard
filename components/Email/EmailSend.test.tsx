@@ -270,9 +270,12 @@ describe('EmailSend — send validation', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Please enter an email subject.'))
   })
 
-  it('requires explicit review approval before sending', async () => {
+  it('starts approved, and blocks the send once the reviewer unticks it', async () => {
     render(<EmailSend />)
     await waitForLoad()
+    const approval = screen.getByRole('checkbox', { name: /reviewed the recipients/i })
+    expect(approval).toBeChecked()
+    fireEvent.click(approval)
     const input = screen.getByPlaceholderText(/john@email.com/i)
     fireEvent.change(input, { target: { value: 'vendor@test.com' } })
     fireEvent.keyDown(input, { key: 'Enter' })
@@ -329,7 +332,6 @@ describe('EmailSend — successful send', () => {
     const input = screen.getByPlaceholderText(/john@email.com/i)
     fireEvent.change(input, { target: { value: 'vendor@test.com' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    fireEvent.click(screen.getByRole('checkbox', { name: /reviewed the recipients/i }))
 
     fireEvent.click(screen.getByRole('button', { name: /send campaign/i }))
 
@@ -353,7 +355,6 @@ describe('EmailSend — successful send', () => {
     const input = screen.getByPlaceholderText(/john@email.com/i)
     fireEvent.change(input, { target: { value: 'vendor@test.com' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    fireEvent.click(screen.getByRole('checkbox', { name: /reviewed the recipients/i }))
 
     fireEvent.click(screen.getByRole('button', { name: /send campaign/i }))
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith('/email'))
@@ -367,7 +368,6 @@ describe('EmailSend — successful send', () => {
     const input = screen.getByPlaceholderText(/john@email.com/i)
     fireEvent.change(input, { target: { value: 'vendor@test.com' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    fireEvent.click(screen.getByRole('checkbox', { name: /reviewed the recipients/i }))
 
     fireEvent.click(screen.getByRole('button', { name: /send campaign/i }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Server error'))
@@ -381,7 +381,7 @@ describe('EmailSend — proposal selection', () => {
 
     render(<EmailSend />)
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading submitted proposals')
+    expect(screen.getByText('Loading submitted proposals…', { selector: 'p' })).toHaveAttribute('role', 'status')
     expect(screen.getByRole('combobox')).toBeDisabled()
     expect(screen.queryByText(/No submitted proposals ready/)).not.toBeInTheDocument()
 
@@ -450,7 +450,6 @@ describe('EmailSend — asking one vendor a question', () => {
     mockSendEmail.mockResolvedValue({ success: true, message: 'sent' })
     render(<EmailSend />)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Send question' })).not.toBeDisabled(), LOAD_TIMEOUT)
-    fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Send question' }))
     await waitFor(() => expect(mockSendEmail).toHaveBeenCalledWith(expect.objectContaining({
       proposalId: 'prop-001',
@@ -489,7 +488,6 @@ describe('EmailSend — fixed to a just-published proposal', () => {
     const input = screen.getByPlaceholderText(/john@email.com/i)
     fireEvent.change(input, { target: { value: 'bids@vendor.example' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    fireEvent.click(screen.getByRole('checkbox', { name: /reviewed the recipients/i }))
     fireEvent.click(screen.getByRole('button', { name: /send invitations/i }))
 
     await waitFor(() => expect(onSent).toHaveBeenCalledWith(['bids@vendor.example']))
@@ -529,7 +527,6 @@ describe('EmailSend — vendor list', () => {
     const input = screen.getByRole('textbox', { name: 'Add recipient email addresses' })
     fireEvent.change(input, { target: { value: 'new@vendor.test' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    fireEvent.click(screen.getByRole('checkbox', { name: /I reviewed the recipients/ }))
     fireEvent.click(screen.getByRole('button', { name: /send campaign/i }))
     await waitFor(() => expect(mockSendEmail).toHaveBeenCalledWith(expect.objectContaining({
       recipientEmails: ['jane@brightline.test', 'bids@brightline.test', 'new@vendor.test'],
@@ -537,16 +534,27 @@ describe('EmailSend — vendor list', () => {
     })))
   })
 
-  it('unticking a contact removes the recipient and withdraws the send approval', async () => {
+  it('unticking a contact removes the recipient and leaves the send approval as it was', async () => {
     render(<EmailSend />)
     await waitForLoad()
     fireEvent.click(await screen.findByRole('checkbox', { name: /Jane Doe/ }))
     const approval = screen.getByRole('checkbox', { name: /I reviewed the recipients/ })
-    fireEvent.click(approval)
     expect(approval).toBeChecked()
     fireEvent.click(screen.getByRole('checkbox', { name: /Jane Doe/ }))
     expect(screen.queryByRole('button', { name: 'Remove jane@brightline.test' })).not.toBeInTheDocument()
-    expect(approval).not.toBeChecked()
+    expect(approval).toBeChecked()
+  })
+
+  it('holds the vendor list place with one loading line, then shows the empty message in its place', async () => {
+    let resolveList!: (value: unknown) => void
+    mockListVendors.mockReturnValue(new Promise((resolve) => { resolveList = resolve }))
+    render(<EmailSend />)
+    await waitForLoad()
+    expect(await screen.findByText('Loading your vendor list…')).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox', { name: 'Search your vendor list' })).not.toBeInTheDocument()
+    resolveList({ success: true, data: { items: [], total: 0 } })
+    expect(await screen.findByText(/vendor list is empty/)).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox', { name: 'Search your vendor list' })).not.toBeInTheDocument()
   })
 
   it('has no vendor list when asking one vendor a question', async () => {

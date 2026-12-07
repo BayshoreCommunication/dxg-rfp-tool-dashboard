@@ -117,7 +117,8 @@ it('is not shown to a Viewer and never asks for the list', async () => {
   mockAccess.mockResolvedValue({ canRead: false, canEdit: false })
   const { container } = render(<VendorListPicker recipients={[]} onAdd={jest.fn()} onRemove={jest.fn()} />)
   await waitFor(() => expect(mockAccess).toHaveBeenCalled())
-  expect(container).toBeEmptyDOMElement()
+  // A quiet loading line holds the place until the access check answers, then the picker goes away.
+  await waitFor(() => expect(container).toBeEmptyDOMElement())
   expect(mockList).not.toHaveBeenCalled()
 })
 

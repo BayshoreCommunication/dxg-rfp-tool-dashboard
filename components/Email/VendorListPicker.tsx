@@ -92,7 +92,20 @@ export default function VendorListPicker({ recipients, onAdd, onRemove }: Props)
   const selected = useMemo(() => new Set(recipients), [recipients]);
   const newEmails = useMemo(() => emailsNotOnList(recipients, Object.values(known)), [recipients, known]);
 
-  if (!access || !canRead) return null;
+  // Hold one quiet line until the access check and the first load have both answered, then show the
+  // final state. The empty-list message is the same height, so the common case does not move.
+  const settled = access !== null && (!canRead || listSize !== null || loadError !== null);
+  if (!settled) {
+    return (
+      <section aria-labelledby={headingId} aria-busy="true" className="min-w-0">
+        <h4 id={headingId} className="flex items-center gap-2 text-[13px] !font-semibold text-slate-800">
+          <BookUser size={14} className="shrink-0 text-teal-800 dark:text-teal-300" aria-hidden="true" /> Pick from your vendor list
+        </h4>
+        <p role="status" className="mt-0.5 text-xs leading-5 text-slate-600">Loading your vendor list…</p>
+      </section>
+    );
+  }
+  if (!canRead) return null;
 
   const loading = vendors === null && !loadError;
   const shown = vendors ?? [];

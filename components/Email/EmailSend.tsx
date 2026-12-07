@@ -127,7 +127,8 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
   const [subject, setSubject] = useState(prefilledSubject);
   const [message, setMessage] = useState(prefilledMessage || DEFAULT_MESSAGE);
   const [draftSource, setDraftSource] = useState<"user" | "ai">("user");
-  const [sendApproved, setSendApproved] = useState(false);
+  // Ticked by default; only a fresh AI draft clears it, so AI-written copy is read before sending.
+  const [sendApproved, setSendApproved] = useState(true);
 
   const selectedProposal =
     proposals.find((item) => item._id === proposalId) || null;
@@ -261,7 +262,6 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
 
     setRecipientEmails(merged);
     setRecipientInput("");
-    setSendApproved(false);
 
     if (invalidCount > 0) {
       toast.warning(`${invalidCount} invalid email(s) were skipped.`);
@@ -278,16 +278,13 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
   // ORG-607: recipients ticked or unticked in the organization's vendor list.
   const addListedRecipients = (emails: string[]) => {
     setRecipientEmails((prev) => [...new Set([...prev, ...emails])]);
-    setSendApproved(false);
   };
   const removeListedRecipients = (emails: string[]) => {
     setRecipientEmails((prev) => prev.filter((entry) => !emails.includes(entry)));
-    setSendApproved(false);
   };
 
   const removeRecipient = (email: string) => {
     setRecipientEmails((prev) => prev.filter((entry) => entry !== email));
-    setSendApproved(false);
   };
 
   const personalizeInvitation = async () => {
@@ -394,7 +391,7 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
     setRecipientInput("");
     setRecipientEmails([]);
     if (onSent) {
-      setSendApproved(false);
+      setSendApproved(true);
       onSent(finalRecipients);
       return;
     }
@@ -409,7 +406,6 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
 
   const handleProposalChange = (nextProposalId: string) => {
     setProposalId(nextProposalId);
-    setSendApproved(false);
     if (!subject.trim()) {
       const proposal = proposals.find((item) => item._id === nextProposalId);
       const proposalTitle = proposal?.event?.eventName || "Untitled Proposal";
@@ -458,7 +454,6 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
                 {fixedMode ? "Invite vendors" : "Compose & Send"}
               </h3>
             </div>
-            {fixedMode && loading && <p role="status" className="mt-2 text-xs text-slate-500">Loading the proposal…</p>}
             {fixedMode && !loading && loadError && <p role="alert" className="mt-2 text-xs text-red-600">{loadError}</p>}
           </div>
         )}
@@ -491,14 +486,25 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
                 ))}
               </select>
               <div id="proposal-load-status" aria-live="polite">
-                {loading && <p role="status" className="mt-1 text-xs text-slate-500">Loading submitted proposals…</p>}
                 {!loading && loadError && <p role="alert" className="mt-1 text-xs text-red-600">{loadError} Refresh the page to try again.</p>}
               </div>
             </div>
           </div>
         )}
 
-        {!questionMode && selectedProposal && (fixedMode || selectedProposalLink) && (
+        {/* While loading, hold the proposal box's place with the same two lines so nothing below jumps. */}
+        {!questionMode && loading && (
+          <div className="rounded-lg bg-[var(--invite-tint)] px-3.5 py-2 text-xs leading-5 text-slate-600">
+            <p role="status">{fixedMode ? "Loading the proposal…" : "Loading submitted proposals…"}</p>
+            <p>
+              {fixedMode
+                ? "Each vendor gets their own secure access link when the invitation is sent, and vendors cannot see the other recipients."
+                : "A secure, recipient-specific access link is added when the campaign is sent."}
+            </p>
+          </div>
+        )}
+
+        {!questionMode && !loading && selectedProposal && (fixedMode || selectedProposalLink) && (
           <div className="rounded-lg bg-[var(--invite-tint)] px-3.5 py-2 text-xs leading-5 text-slate-600">
             <p>
               {fixedMode ? (
@@ -640,7 +646,6 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
             onChange={(event) => {
               setSubject(event.target.value);
               setDraftSource("user");
-              setSendApproved(false);
             }}
             className={fieldClass}
           />
@@ -656,7 +661,6 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
             onChange={(event) => {
               setMessage(event.target.value);
               setDraftSource("user");
-              setSendApproved(false);
             }}
             rows={6}
             className={cn(fieldClass, !questionMode && "min-h-39 resize-y bg-[var(--invite-surface)] leading-5 dark:!bg-[var(--invite-surface)]")}
@@ -671,14 +675,17 @@ export default function EmailSend({ proposalId: fixedProposalId, onSent }: Email
           : "gap-2 rounded-b-2xl border-t border-[var(--invite-border)] bg-[var(--invite-surface)] px-4 py-2.5 sm:px-6",
       )}>
         <label className={cn(
-          "flex min-h-11 cursor-pointer items-center text-slate-700 focus-within:ring-2",
-          questionMode ? "gap-3 text-sm font-bold focus-within:ring-[#218ccb]" : "gap-2 text-[13px] focus-within:ring-teal-700 dark:focus-within:ring-teal-300",
+          "flex min-h-11 cursor-pointer items-center text-slate-700",
+          questionMode ? "gap-3 text-sm font-bold" : "gap-2 text-[13px]",
         )}>
           <input
             type="checkbox"
             checked={sendApproved}
             onChange={(event) => setSendApproved(event.target.checked)}
-            className={questionMode ? "size-5 shrink-0 accent-[#218ccb]" : "size-4 shrink-0 accent-teal-800 dark:accent-teal-300"}
+            className={cn(
+              "shrink-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2",
+              questionMode ? "size-5 accent-[#218ccb] focus-visible:outline-[#218ccb]" : "size-4 accent-teal-800 focus-visible:outline-teal-700 dark:accent-teal-300 dark:focus-visible:outline-teal-300",
+            )}
           />
           <span className="inline-flex items-center gap-2">
             <ShieldCheck size={15} className={cn("shrink-0", questionMode ? "text-[#218ccb]" : "text-teal-800 dark:text-teal-300")} aria-hidden="true" />
