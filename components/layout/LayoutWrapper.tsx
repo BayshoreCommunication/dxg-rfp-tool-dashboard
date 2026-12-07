@@ -137,7 +137,9 @@ export default function LayoutWrapper({
         />
         <main
           className={cn(
-            "min-h-svh min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] pt-[calc(4rem+env(safe-area-inset-top))] transition-[margin] duration-200 lg:pb-0 lg:pt-0",
+            // Bottom padding keeps the last controls on a page (Save buttons, the
+            // proposal journey) scrollable clear of the fixed support button.
+            "min-h-svh min-w-0 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-[calc(4rem+env(safe-area-inset-top))] transition-[margin] duration-200 lg:pb-20 lg:pt-0",
             sidebarCollapsed ? "lg:ml-[88px]" : "lg:ml-[248px]",
           )}
         >

@@ -3,6 +3,9 @@ import {
   NotificationItem,
 } from "@/app/actions/notification";
 import NotificationList from "@/components/notification/NotificationList";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Notifications" };
 
 type Pagination = {
   page: number;

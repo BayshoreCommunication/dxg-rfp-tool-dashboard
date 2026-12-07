@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import DashboardSkeleton from "@/components/dashboard/DashboardSkeleton";
 import RoleDashboard from "@/components/dashboard/RoleDashboard";
 import TopHeader from "@/components/dashboard/TopHeader";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Dashboard" };
 
 // The dashboard is filtered, sorted and paged by its query string: this server component reads
 // it and RoleDashboard asks the backend for exactly that list. The skeleton is a Suspense

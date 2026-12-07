@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Download, ScrollText } from "lucide-react";
-import Link from "next/link";
+import SettingsPanelLink from "@/components/settings/SettingsPanelLink";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "react-toastify";
 import { exportAuditLogAction, listAuditEventsAction } from "@/app/actions/auditLog";
@@ -155,9 +155,9 @@ export default function AuditLogSettings({ initialPage, initialError, options, m
   return (
     <div className="space-y-6 px-6 pb-8" data-testid="audit-log">
       <TopHeader />
-      <Link href="/settings/security" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
+      <SettingsPanelLink href="/settings/security" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
         <ArrowLeft size={12} aria-hidden="true" /> Security
-      </Link>
+      </SettingsPanelLink>
       <section className={sectionClass} aria-labelledby="audit-log-title">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">

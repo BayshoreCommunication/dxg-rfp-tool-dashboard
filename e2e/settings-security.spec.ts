@@ -70,7 +70,7 @@ for (const [role, label] of [["owner", "Owner"], ["admin", "Admin"]] as const) {
   test(`${label}: Security has the audit log and the organization's settings, and no Support access`, async ({ page }, testInfo) => {
     await signInAs(page, role);
     await page.goto("/settings/security");
-    await expect(page.getByRole("heading", { name: "Security", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Security", level: 2 })).toBeVisible();
     await expect(page.getByText("Two-factor sign-in for your account, your organization's security rules, verified domains and single sign-on.")).toBeVisible();
     const auditLink = page.getByRole("link", { name: "Open audit log" });
     await expect(auditLink).toBeVisible();

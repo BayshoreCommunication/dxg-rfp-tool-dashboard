@@ -23,7 +23,7 @@ describe('SaveCopyModal', () => {
       render(<SaveCopyModal {...baseProps} />)
       expect(screen.getByRole('dialog', { name: /save a copy/i })).toBeInTheDocument()
       expect(screen.getByText('Save a Copy')).toBeInTheDocument()
-      expect(screen.getByText('Customize the copy. It will be saved as a draft.')).toBeInTheDocument()
+      expect(screen.getByText('Customize the copy. It will appear under Saved.')).toBeInTheDocument()
     })
   })
 

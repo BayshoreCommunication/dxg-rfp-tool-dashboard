@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 export const maxDuration = 60;
-export const metadata: Metadata = { title: "Requirement Registry | RFPilot" };
+export const metadata: Metadata = { title: "Requirement Registry" };
 
 export default async function RequirementRegistryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ returnTo?: string | string[] }> }) {
   const { id } = await params;

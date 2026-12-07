@@ -20,17 +20,24 @@ const NON_DETAIL_KEYS = new Set(["success", "code", "message", "data"]);
 const errorMessage = (error: unknown) =>
   error instanceof Error && error.message ? error.message : "Network error";
 
+const READ_TIMEOUT_MS = 20_000;
+
 export async function orgRequest<T>(
   path: string,
   init: { method?: string; body?: unknown } = {},
   pick: (payload: Record<string, unknown>) => T = (payload) => payload.data as T,
 ): Promise<OrgActionResult<T>> {
+  const method = init.method ?? "GET";
   try {
     const res = await authenticatedBackendFetch(`${API_URL}${path}`, {
-      method: init.method ?? "GET",
+      method,
       headers: init.body === undefined ? undefined : { "Content-Type": "application/json" },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       cache: "no-store",
+      // A read that never answers would leave a settings panel spinning, so
+      // reads give up after a while. Writes are left alone: aborting one
+      // would not undo it.
+      ...(method === "GET" ? { signal: AbortSignal.timeout(READ_TIMEOUT_MS) } : {}),
     });
     const payload = ((await res.json().catch(() => null)) ?? {}) as Record<string, unknown>;
     if (!res.ok) {

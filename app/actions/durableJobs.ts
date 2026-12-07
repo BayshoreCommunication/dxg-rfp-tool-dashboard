@@ -17,7 +17,7 @@ const safeMessages: Record<string, string> = {
   INVALID_SOURCE_STATE: "This document is busy with another operation. Wait for it to finish, then try again.",
   RETENTION_BLOCKED: "This document cannot be removed while a retention rule or legal hold applies.",
   UNSUPPORTED_MEDIA_TYPE: "Choose a PDF, DOCX, XLSX, CSV, or TXT file.",
-  FILE_SIZE_INVALID: "Choose a file smaller than the approved upload limit.",
+  FILE_SIZE_INVALID: "This file is empty or larger than the upload limit. Choose another file.",
   STORAGE_UNAVAILABLE: "Private file storage is temporarily unavailable.",
   // The backend verifies ownership in MongoDB first, so this code means the
   // proposal's PostgreSQL reference is missing; the server repairs it on the

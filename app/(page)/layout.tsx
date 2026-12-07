@@ -16,7 +16,8 @@ import "../globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dxg-rfp-tool-dashboard.vercel.app"),
-  title: "Dashboard",
+  // Each page sets its own title; the template adds the product name once.
+  title: { default: "RFPilot", template: "%s | RFPilot" },
   description: "Proposal Dashboard",
 };
 

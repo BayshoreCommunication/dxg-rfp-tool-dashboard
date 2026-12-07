@@ -179,6 +179,24 @@ describe("proposal experience helpers", () => {
       endDate: "2026-10-12",
     })).toContain("turnkey audiovisual production");
 
+    const sparse = buildVendorReadyStatementOfWork({
+      eventName: "Summit",
+      eventType: "Conference",
+      eventFormat: "In-Person",
+      attendees: "",
+      roomCount: "",
+      venueName: "",
+      startDate: "",
+      endDate: "",
+    });
+    expect(sparse).toContain("an in-person Conference");
+    expect(sparse).toContain("support the expected audience across all required rooms");
+    expect(sparse).not.toContain("approximately the");
+    expect(buildVendorReadyStatementOfWork({
+      eventName: "Summit", eventType: "Conference", eventFormat: "",
+      attendees: "", roomCount: "5", venueName: "", startDate: "", endDate: "",
+    })).toContain("the expected audience across 5 rooms");
+
     const invitation = buildPersonalizedInvitation({
       eventName: "Summit",
       eventFormat: "Hybrid",

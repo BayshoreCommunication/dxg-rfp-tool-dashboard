@@ -61,7 +61,7 @@ type ProposalFiltersProps = {
   onSearchChange: (value: string) => void;
   activeFilter: ProposalFilterType;
   onFilterChange: (filter: ProposalFilterType) => void;
-  counts: ProposalCounts;
+  counts: ProposalCounts | null;
 };
 
 export default function ProposalFilters({
@@ -127,7 +127,7 @@ export default function ProposalFilters({
                   isActive ? tab.badgeClass : "bg-slate-100 text-slate-500"
                 }`}
               >
-                {counts[tab.key]}
+                {counts ? counts[tab.key] : <span aria-label="Loading count">–</span>}
               </span>
             </button>
           );

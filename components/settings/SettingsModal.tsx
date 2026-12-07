@@ -18,7 +18,7 @@ import {
 } from "react";
 import { useSettingsAccess } from "./SettingsAccessContext";
 import type { SettingsAccess } from "./settingsAccess";
-import { SettingsModalProvider } from "./SettingsModalContext";
+import { SettingsModalProvider, SettingsSelectProvider } from "./SettingsModalContext";
 import { useSettingsSections, type SettingsSection } from "./useSettingsSections";
 
 // The host is on every page, so each section's code loads only when that section is first shown.
@@ -48,6 +48,10 @@ const VendorListSettings = dynamic(() => import("@/components/organization/vendo
   ssr: false,
   loading: SectionLoading,
 });
+const AuditLogSection = dynamic(() => import("@/components/organization/audit/AuditLogSection"), {
+  ssr: false,
+  loading: SectionLoading,
+});
 const TemplateListSettings = dynamic(() => import("@/components/organization/templates/TemplateListSettings"), {
   ssr: false,
   loading: SectionLoading,
@@ -67,10 +71,19 @@ function sectionContent(href: string, access: SettingsAccess | null): ReactNode 
       return access?.vendors.canRead ? <VendorListSettings canEdit={access.vendors.canEdit} /> : null;
     case "/settings/templates":
       return access?.templates.canUse ? <TemplateListSettings access={access.templates} /> : null;
+    case "/settings/audit":
+      return <AuditLogSection />;
     default:
       return null;
   }
 }
+
+// Panels reached from inside a section rather than from the list. The list keeps the parent
+// highlighted while one is open, and its own Back link returns there.
+const SUBSECTIONS: { href: string; label: string; parent: string }[] = [
+  { href: "/settings/audit", label: "Audit log", parent: "/settings/security" },
+];
+const parentOf = (href: string) => SUBSECTIONS.find((sub) => sub.href === href)?.parent ?? href;
 
 function groupSections(sections: SettingsSection[]) {
   const groups: { name: string; items: SettingsSection[] }[] = [];
@@ -137,7 +150,16 @@ export default function SettingsModal({ children }: { children?: ReactNode }) {
   const touched = useRef(new Set<string>());
   const closedAt = useRef<number | null>(null);
 
-  const isSection = (path: string) => sections.some((section) => section.href === path);
+  const isSection = (path: string) =>
+    sections.some((section) => section.href === path) ||
+    SUBSECTIONS.some((sub) => sub.href === path && sections.some((section) => section.href === sub.parent));
+  const panels = useMemo(
+    () => [
+      ...sections.map((section) => section.href),
+      ...SUBSECTIONS.filter((sub) => sections.some((section) => section.href === sub.parent)).map((sub) => sub.href),
+    ],
+    [sections],
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [openCount, setOpenCount] = useState(0);
   const [active, setActive] = useState(() => (isSection(pathname) ? pathname : "/settings"));
@@ -215,10 +237,13 @@ export default function SettingsModal({ children }: { children?: ReactNode }) {
     };
   }, [isOpen, router]);
 
-  const activeLabel = sections.find((section) => section.href === active)?.label ?? "Settings";
+  const activeLabel =
+    sections.find((section) => section.href === active)?.label ??
+    SUBSECTIONS.find((sub) => sub.href === active)?.label ??
+    "Settings";
   const linkProps = (href: string) => ({
     href,
-    "aria-current": href === active ? ("page" as const) : undefined,
+    "aria-current": href === parentOf(active) ? ("page" as const) : undefined,
     onClick: (event: MouseEvent<HTMLAnchorElement>) => {
       if (!isPlainClick(event)) return;
       event.preventDefault();
@@ -263,7 +288,7 @@ export default function SettingsModal({ children }: { children?: ReactNode }) {
                   </p>
                   <ul className="space-y-0.5">
                     {group.items.map((section) => {
-                      const current = section.href === active;
+                      const current = section.href === parentOf(active);
                       return (
                         <li key={section.href}>
                           <a
@@ -300,7 +325,7 @@ export default function SettingsModal({ children }: { children?: ReactNode }) {
                       key={section.href}
                       {...linkProps(section.href)}
                       className={`whitespace-nowrap rounded-[10px] px-2.5 py-1.5 text-[13px] ${
-                        section.href === active
+                        section.href === parentOf(active)
                           ? "bg-black/[0.07] font-medium text-slate-900 dark:bg-white/10 dark:text-white"
                           : "text-slate-600 dark:text-slate-300"
                       }`}
@@ -320,20 +345,22 @@ export default function SettingsModal({ children }: { children?: ReactNode }) {
               </div>
               <div ref={bodyRef} className="settings-dialog-body min-h-0 flex-1 overflow-y-auto px-5 pb-6 sm:px-8 sm:pb-8">
                 <SettingsModalProvider value={true}>
-                  {sections
-                    .filter((section) => mounted.includes(section.href))
-                    .map((section) => (
+                 <SettingsSelectProvider value={select}>
+                  {panels
+                    .filter((href) => mounted.includes(href))
+                    .map((href) => (
                       <div
-                        key={`${section.href}#${generation}`}
-                        hidden={section.href !== active}
-                        data-settings-section={section.href}
-                        onInput={markTouched(section.href)}
-                        onChange={markTouched(section.href)}
-                        onClickCapture={markTouched(section.href)}
+                        key={`${href}#${generation}`}
+                        hidden={href !== active}
+                        data-settings-section={href}
+                        onInput={markTouched(href)}
+                        onChange={markTouched(href)}
+                        onClickCapture={markTouched(href)}
                       >
-                        {sectionContent(section.href, access)}
+                        {sectionContent(href, access)}
                       </div>
                     ))}
+                 </SettingsSelectProvider>
                 </SettingsModalProvider>
               </div>
             </div>

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ProposalDraftPanel from "./ProposalDraftPanel";
+import { getCandidateReviewAction } from "@/app/actions/candidateApplication";
 import {
+  createProposalDraftAction,
   decideDraftSectionAction,
   getLatestProposalDraftAction,
   regenerateDraftSectionAction,
@@ -173,6 +175,34 @@ describe("ProposalDraftPanel section review", () => {
     ).toBeDisabled();
   });
 
+  test("drafting reads the proposal version again, so applied changes do not block it", async () => {
+    const mockedReview = getCandidateReviewAction as jest.MockedFunction<
+      typeof getCandidateReviewAction
+    >;
+    const mockedCreate = createProposalDraftAction as jest.MockedFunction<
+      typeof createProposalDraftAction
+    >;
+    mockedLatestDraft.mockResolvedValue({
+      success: false,
+      message: "No draft yet",
+    } as never);
+    mockedCreate.mockResolvedValue({
+      success: true,
+      data: { jobId: "job-9", runId: "run-9", status: "queued" },
+    } as never);
+    render(<ProposalDraftPanel proposalId={proposalId} />);
+    await waitFor(() => expect(mockedReview).toHaveBeenCalledTimes(1));
+    // Applying AI suggestions moves the proposal on to version 8.
+    mockedReview.mockResolvedValue({
+      success: true,
+      data: { proposalVersion: 8 },
+    } as never);
+    fireEvent.click(screen.getByRole("button", { name: "Create draft" }));
+    await waitFor(() =>
+      expect(mockedCreate).toHaveBeenCalledWith(proposalId, 8),
+    );
+  });
+
   test("renders a reference library chip alongside user-facing field labels", async () => {
     const knowledgeId = "/knowledge/frag-42";
     mockedLatestDraft.mockResolvedValue({
@@ -247,7 +277,7 @@ describe("ProposalDraftPanel section review", () => {
     render(<ProposalDraftPanel proposalId={proposalId} />);
 
     expect(
-      await screen.findByText("Downloading the proposal isn't available yet."),
+      await screen.findByText("Downloading from this step isn't available yet. Open the proposal preview and use Download PDF."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Download proposal" }),

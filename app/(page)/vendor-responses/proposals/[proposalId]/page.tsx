@@ -10,6 +10,9 @@ import ProposalResponseCards from "@/components/vendor/ProposalResponseCards";
 import { deriveResponseCardSummary } from "@/lib/vendorResponses/responseCardSummary";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Vendor responses" };
 
 type Pagination = {
   totalPages?: number;

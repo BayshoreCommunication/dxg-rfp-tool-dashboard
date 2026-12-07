@@ -73,6 +73,33 @@ describe("InfoTooltip field help", () => {
     });
   });
 
+  test("uses the label beside the tooltip when the tooltip sits outside it", () => {
+    const requestFieldHelp = jest.fn();
+
+    render(
+      <AssistantLauncherProvider value={{ enabled: true, requestFieldHelp }}>
+        <div data-assistant-field-key="/content/event/statementOfWork">
+          <div>
+            <label htmlFor="sow">
+              Statement of Work
+              <span>(optional)</span>
+            </label>
+            <InfoTooltip text="Describe the scope." />
+          </div>
+          <textarea id="sow" />
+        </div>
+      </AssistantLauncherProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ask AI about this field" }),
+    );
+
+    expect(requestFieldHelp).toHaveBeenCalledWith(
+      expect.objectContaining({ fieldLabel: "Statement of Work" }),
+    );
+  });
+
   test("launches once after a mobile pointer is released", () => {
     const requestFieldHelp = jest.fn();
 

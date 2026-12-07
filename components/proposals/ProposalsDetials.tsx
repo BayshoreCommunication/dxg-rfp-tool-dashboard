@@ -2,20 +2,20 @@
 
 import { getProposalCountsAction } from "@/app/actions/proposals";
 import type { ProposalCounts } from "@/app/actions/proposals";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ProposalFilters from "./ProposalFilters";
 import type { ProposalFilterType } from "./ProposalFilters";
 import ProposalsTableList from "./ProposalTableList";
 import TopHeader from "./TopHeader";
 import type { RfpUsage } from "@/lib/entitlements/entitlements";
 
-const EMPTY_COUNTS: ProposalCounts = { all: 0, draft: 0, live: 0, favorite: 0, expired: 0, archive: 0, saved: 0 };
-
 const ProposalsDetials = ({ canCreate = true, rfpUsage = null }: { canCreate?: boolean; rfpUsage?: RfpUsage | null }) => {
   const [searchValue, setSearchValue] = useState("");
   const [activeFilter, setActiveFilter] = useState<ProposalFilterType>("all");
-  const [counts, setCounts] = useState<ProposalCounts>(EMPTY_COUNTS);
+  // null until the first answer, so the pills never claim "0" while cards show.
+  const [counts, setCounts] = useState<ProposalCounts | null>(null);
   const [countsTick, setCountsTick] = useState(0);
+  const lastSearch = useRef<string | null>(null);
 
   const refreshCounts = useCallback(() => {
     setCountsTick((n) => n + 1);
@@ -23,12 +23,15 @@ const ProposalsDetials = ({ canCreate = true, rfpUsage = null }: { canCreate?: b
 
   useEffect(() => {
     let mounted = true;
+    // Typing is debounced; a refresh after archive or delete is not.
+    const searchChanged = lastSearch.current !== null && lastSearch.current !== searchValue;
+    lastSearch.current = searchValue;
     const timer = setTimeout(async () => {
-      const res = await getProposalCountsAction(searchValue);
-      if (mounted && res.success) {
+      const res = await getProposalCountsAction(searchValue).catch(() => null);
+      if (mounted && res?.success) {
         setCounts(res.counts);
       }
-    }, 300);
+    }, searchChanged ? 300 : 0);
 
     return () => {
       mounted = false;

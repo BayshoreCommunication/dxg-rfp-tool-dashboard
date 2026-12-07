@@ -27,6 +27,7 @@ import {
   sectionTitleClass,
   Spinner,
 } from "../members/ui";
+import { settleAction } from "@/lib/settleAction";
 
 /* ORG-306. People who signed up with an email on the organization's company
    domain (verified, or one a member already uses) and asked to join. Approving sends them an invitation (it
@@ -45,7 +46,10 @@ export default function AccessRequestsSection({ teams, onInvited }: Props) {
   const activeTeams = teams.filter((team) => !team.archived);
 
   const load = useCallback(async () => {
-    const [list, current] = await Promise.all([listAccessRequestsAction(), getAccessRequestSettingsAction()]);
+    const [list, current] = await Promise.all([
+      settleAction(() => listAccessRequestsAction(), "Access requests couldn't be loaded."),
+      settleAction(() => getAccessRequestSettingsAction(), "Access request settings couldn't be loaded."),
+    ]);
     if (list.success) {
       setRequests(list.data ?? []);
       setLoadError(null);
@@ -140,7 +144,7 @@ export default function AccessRequestsSection({ teams, onInvited }: Props) {
 
       <div className="mt-5">
         {loadError ? (
-          <InlineError>{loadError}</InlineError>
+          <InlineError onRetry={load}>{loadError}</InlineError>
         ) : !requests ? (
           <div className="flex items-center gap-2 text-sm text-slate-500"><Spinner /> Loading requests…</div>
         ) : pendingCount === 0 ? (

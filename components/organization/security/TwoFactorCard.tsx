@@ -35,6 +35,8 @@ import {
 type Props = {
   status: TwoFactorStatus | null;
   loadError?: string | null;
+  // Shown with a failed status load; reads the status again.
+  onRetry?: () => unknown;
   account?: string;
   /** Bumped by the organization section to open setup from its refusal message. */
   startSignal?: number;
@@ -64,7 +66,7 @@ const QrImage = ({ uri }: { uri: string }) => {
   );
 };
 
-const TwoFactorCard = ({ status, loadError, account, startSignal = 0, onChanged }: Props) => {
+const TwoFactorCard = ({ status, loadError, account, startSignal = 0, onChanged, onRetry }: Props) => {
   const [enrolment, dispatch] = useReducer(enrolmentReducer, initialEnrolmentState);
   const [code, setCode] = useState("");
   const [panel, setPanel] = useState<"none" | "disable" | "regenerate">("none");
@@ -126,7 +128,7 @@ const TwoFactorCard = ({ status, loadError, account, startSignal = 0, onChanged 
         description="Protect your account with a code from an authenticator app (Google Authenticator, 1Password, Authy, Microsoft Authenticator) each time you sign in."
         badge={status ? <StatusPill on={enabled} /> : null}
       >
-        {loadError ? <InlineError message={loadError} /> : null}
+        {loadError ? <InlineError message={loadError} onRetry={onRetry} /> : null}
 
         {status && enrolment.step === "idle" && !newCodes ? (
           <div className="space-y-4">

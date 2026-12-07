@@ -3322,7 +3322,7 @@ export default function AssistantWorkspacePage({
   // below; the rail card that submitted notes and listed sources is gone, and
   // files now enter only through the composer.
   const { notesJob, notesJobId } = useNotesScan(proposalId);
-  const { uploadJob, uploadJobId, upload } = useSourceUpload(proposalId);
+  const { uploadJob, uploadJobId, upload, readUploadError } = useSourceUpload(proposalId);
   // Auto-orchestration: a send with attachments queues a watch on the new
   // sources' scans; when all of them are ready one extract_requirements message
   // is sent automatically (exactly once per originating send).
@@ -4007,7 +4007,12 @@ export default function AssistantWorkspacePage({
           sourceId = await upload(file, 'non_confidential', id).catch(() => null);
         if (!sourceId) {
           setSendBusy(false);
-          setSendError(`${file.name} could not be uploaded.`);
+          const reason = readUploadError();
+          setSendError(
+            reason
+              ? `${file.name} could not be uploaded. ${reason}`
+              : `${file.name} could not be uploaded.`,
+          );
           return;
         }
         uploadedRef.current.set(file, sourceId);
@@ -4066,6 +4071,17 @@ export default function AssistantWorkspacePage({
   // ChatGPT-style staged attach: picking a file only adds a composer chip; the
   // upload runs when the message is sent. Up to three files can be staged.
   const stageFile = useCallback((file: File) => {
+    // The picker's accept list can be overridden ("All files"), so the file is
+    // checked here too: nothing the backend will refuse reaches Send, and no
+    // proposal is created for it.
+    if (!isAcceptedAttachment(file)) {
+      setSendError(`${file.name} can't be attached. Choose a ${ACCEPTED_ATTACHMENT_LABEL} file.`);
+      return;
+    }
+    if (file.size === 0) {
+      setSendError(`${file.name} is empty. Choose a file with content.`);
+      return;
+    }
     setSendError(null);
     setStaged((prev) =>
       prev.length >= MAX_STAGED_FILES ? prev : [...prev, file],

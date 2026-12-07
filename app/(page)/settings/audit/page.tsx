@@ -5,6 +5,9 @@ import AuditLogSettings from "@/components/organization/audit/AuditLogSettings";
 import { auditErrorMessage } from "@/components/organization/audit/auditLogModel";
 import { dashboardRoleOf } from "@/components/dashboard/rfpDashboardModel";
 import { getMemberIdentity } from "@/lib/server/memberIdentity";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Audit log" };
 
 // ORG-407. Only an Owner or Admin reads the audit log. The backend is the judge: it answers 403
 // to every other role, and for them this page does not exist. The role in the session only saves

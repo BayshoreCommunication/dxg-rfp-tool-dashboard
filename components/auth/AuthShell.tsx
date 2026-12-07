@@ -91,9 +91,9 @@ export const AuthHeading = ({
   compact?: boolean;
 }) => (
   <>
-    <h2 className={`mb-3 text-center text-[32px] font-extrabold leading-none tracking-tight text-gray-900 lg:text-left ${compact ? "lg:mb-2 lg:text-[28px]" : ""}`}>
+    <h1 className={`mb-3 text-center text-[32px] font-extrabold leading-none tracking-tight text-gray-900 lg:text-left ${compact ? "lg:mb-2 lg:text-[28px]" : ""}`}>
       {title}
-    </h2>
+    </h1>
     {subtitle ? (
       <p className={`mb-10 text-center text-[14px] font-medium text-gray-400 lg:text-left ${compact ? "lg:mb-5" : ""}`}>
         {subtitle}

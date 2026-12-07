@@ -91,7 +91,21 @@ export default function AssistantPopup({
   } = useDraggablePopup(popupRef);
 
   const load = useCallback(async () => {
-    const result = await getAssistantBootstrapAction();
+    let result: Awaited<ReturnType<typeof getAssistantBootstrapAction>>;
+    try {
+      result = await getAssistantBootstrapAction();
+    } catch {
+      // A rejected action (a new deploy, an aborted request) would otherwise
+      // leave "Opening Assistant…" on screen for good.
+      result = {
+        success: false,
+        code: "NETWORK_ERROR",
+        message:
+          "The assistant service could not be reached. Try again shortly.",
+        correlationId: "",
+        retryable: true,
+      };
+    }
     if (!result.success) {
       setBootstrap({
         status: "ready",

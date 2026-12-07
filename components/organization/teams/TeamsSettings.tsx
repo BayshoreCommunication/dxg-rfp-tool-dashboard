@@ -13,11 +13,12 @@ import { Badge, EmptyState, InlineError, primaryButtonClass, primaryButtonStyle,
 import { useOrgAccess } from "../members/useOrgAccess";
 import { ArchiveTeamDialog, TeamNameDialog } from "./TeamDialogs";
 import TeamDrawer from "./TeamDrawer";
+import { settleAction } from "@/lib/settleAction";
 
 type DialogState = { kind: "create" } | { kind: "rename"; team: Team } | { kind: "archive"; team: Team } | null;
 
 export default function TeamsSettings() {
-  const { access, error: accessError } = useOrgAccess();
+  const { access, error: accessError, reload: reloadAccess } = useOrgAccess();
   const [teams, setTeams] = useState<Team[] | null>(null);
   const [members, setMembers] = useState<OrgMember[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export default function TeamsSettings() {
   const admin = Boolean(access?.canManageMembers);
 
   const loadTeams = useCallback(async () => {
-    const result = await listTeamsAction();
+    const result = await settleAction(() => listTeamsAction(), "Teams couldn't be loaded.");
     if (result.success) {
       setTeams(result.data ?? []);
       setLoadError(null);
@@ -41,7 +42,7 @@ export default function TeamsSettings() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadTeams();
     if (access.canManageMembers) {
-      void listMembersAction().then((result) => {
+      void settleAction(() => listMembersAction(), "Members couldn't be loaded.").then((result) => {
         if (result.success) setMembers(result.data ?? []);
       });
     }
@@ -61,7 +62,7 @@ export default function TeamsSettings() {
   const header = <TopHeader />;
 
   if (accessError) {
-    return <div className="space-y-6 px-6 pb-8">{header}<InlineError>{accessError}</InlineError></div>;
+    return <div className="space-y-6 px-6 pb-8">{header}<InlineError onRetry={reloadAccess}>{accessError}</InlineError></div>;
   }
 
   const teamCard = (team: Team) => {
@@ -109,7 +110,7 @@ export default function TeamsSettings() {
 
         <div className="mt-6">
           {loadError ? (
-            <InlineError>{loadError}</InlineError>
+            <InlineError onRetry={loadTeams}>{loadError}</InlineError>
           ) : !access || teams === null ? (
             <TableSkeleton rows={3} />
           ) : active.length === 0 ? (

@@ -3,6 +3,9 @@ import { planLockedRefusal, planLockedScreen } from "@/components/entitlements/p
 import VendorResponseDetailWorkspace from "@/components/vendor/VendorResponseDetailWorkspace";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Vendor response" };
 
 export default async function VendorResponseDetailPage({
   params,

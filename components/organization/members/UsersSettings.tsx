@@ -112,7 +112,7 @@ export default function UsersSettings({ sessionRole = null }: Props) {
     return (
       <div className="space-y-6 px-6 pb-8">
         {header}
-        <InlineError>{accessError}</InlineError>
+        <InlineError onRetry={reloadAccess}>{accessError}</InlineError>
       </div>
     );
   }
@@ -182,9 +182,9 @@ export default function UsersSettings({ sessionRole = null }: Props) {
           </div>
 
           <div className="mt-5">
-            {pending.loadError && <div className="mb-3"><InlineError>{pending.loadError}</InlineError></div>}
+            {pending.loadError && <div className="mb-3"><InlineError onRetry={pending.load}>{pending.loadError}</InlineError></div>}
             {loadError ? (
-              <InlineError>{loadError}</InlineError>
+              <InlineError onRetry={refreshMembers}>{loadError}</InlineError>
             ) : members === null ? (
               <TableSkeleton rows={5} />
             ) : visible.length === 0 && visibleInvites.length === 0 ? (
