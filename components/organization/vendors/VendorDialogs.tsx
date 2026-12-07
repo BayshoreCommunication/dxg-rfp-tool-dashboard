@@ -197,7 +197,7 @@ export function VendorFormDialog({ vendor, initialContacts, categories = [], onC
                 setCompany(event.target.value);
                 setExisting(null);
               }}
-              maxLength={MAX_COMPANY_LENGTH + 20}
+              maxLength={MAX_COMPANY_LENGTH}
               placeholder="e.g. Brightline AV"
               className={inputClass}
               disabled={busy}

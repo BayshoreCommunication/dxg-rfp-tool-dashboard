@@ -52,5 +52,29 @@ export const proposalFieldLabel = (path: string | undefined): string => {
 
   const segments = path.split("/").filter(Boolean);
   const leaf = segments.at(-1) === "*" ? segments.at(-2) : segments.at(-1);
+  // Money is stored in minor units under an "amountMinor" leaf; the planner
+  // knows the field by its parent ("Budget"), not by the storage name.
+  if (leaf === "amountMinor" && segments.length > 1)
+    return titleCase(segments.at(-2) as string);
   return leaf ? titleCase(leaf) : "Proposal Detail";
+};
+
+export const isMinorUnitPath = (path: string | undefined): boolean =>
+  Boolean(path && /(?:^|\/)amountMinor$/.test(path));
+
+// 18500000 minor units in USD reads "$185,000.00", never the raw integer.
+export const formatMinorUnits = (
+  value: unknown,
+  currency = "USD",
+): string | null => {
+  const minor = typeof value === "string" ? Number(value) : value;
+  if (typeof minor !== "number" || !Number.isFinite(minor)) return null;
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency.toUpperCase(),
+    }).format(minor / 100);
+  } catch {
+    return `${(minor / 100).toFixed(2)} ${currency.toUpperCase()}`;
+  }
 };

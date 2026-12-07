@@ -1403,7 +1403,8 @@ export default function ProposalRfpTemplate({ proposal }: { proposal: RfpProposa
           <InfoRow label="Organization" value={p(ct.contactOrganization)} />
           <InfoRow label="Legal Name" value={p(ct.organizationLegalName)} />
           <InfoRow label="Email" value={p(ct.contactEmail)} />
-          <InfoRow label="Phone" value={[p(ct.contactPhone) + (p(ct.contactPhoneExt) ? ` ext. ${p(ct.contactPhoneExt)}` : ""), p(ct.contactPhoneType)].filter(Boolean).join(" · ")} />
+          {/* The phone type alone ("mobile") is not a number, so it shows only beside one. */}
+          <InfoRow label="Phone" value={p(ct.contactPhone) ? [p(ct.contactPhone) + (p(ct.contactPhoneExt) ? ` ext. ${p(ct.contactPhoneExt)}` : ""), p(ct.contactPhoneType)].filter(Boolean).join(" · ") : ""} />
           <InfoRow label="Preferred Contact" value={p(ct.preferredContactMethod)} />
           <InfoRow label="Best Time to Reach" value={p(ct.bestTimeToReach)} />
         </div>

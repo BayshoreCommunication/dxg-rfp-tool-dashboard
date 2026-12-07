@@ -108,7 +108,7 @@ export default function SaveCopyModal({
           <div>
             <h2 id="save-copy-title" className="text-[18px] font-semibold text-[#222628]">Save a Copy</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Customize the copy. It will be saved as a draft.
+              Customize the copy. It will appear under Saved.
             </p>
           </div>
           <button

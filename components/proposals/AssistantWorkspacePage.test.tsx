@@ -2913,10 +2913,23 @@ describe("AssistantWorkspacePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
 
     // The message was never posted, the chip is kept, and a retry is offered.
-    expect(await screen.findByText("venue.pdf could not be uploaded.")).toBeInTheDocument();
+    // The server's own reason is shown, not hidden behind a generic line.
+    expect(await screen.findByText("venue.pdf could not be uploaded. The service could not be reached. Try again shortly.")).toBeInTheDocument();
     expect(mockedPostMessage).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Remove venue.pdf" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  test("a file the backend would refuse is turned away before Send, with no proposal created", async () => {
+    render(<AssistantWorkspacePage />);
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { files: [new File(["MZ"], "tool.exe", { type: "application/octet-stream" })] } });
+    expect(await screen.findByText("tool.exe can't be attached. Choose a PDF, DOCX, XLSX, CSV or TXT file.")).toBeInTheDocument();
+    fireEvent.change(fileInput, { target: { files: [new File([], "empty.pdf", { type: "application/pdf" })] } });
+    expect(await screen.findByText("empty.pdf is empty. Choose a file with content.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove tool.exe" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove empty.pdf" })).not.toBeInTheDocument();
+    expect(mockedCreateProposal).not.toHaveBeenCalled();
   });
 
   test("right rail is hidden in the empty state and appears once the conversation begins", async () => {

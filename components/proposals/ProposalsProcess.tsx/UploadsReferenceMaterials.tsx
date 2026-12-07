@@ -98,7 +98,8 @@ const getUploadedFileName = (url: string) => {
 };
 
 const formatFileSize = (bytes: number) => {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
@@ -206,6 +207,15 @@ export const UploadBox = ({
           file,
           status: "error",
           error: "This file type is not supported. Choose one of the formats listed above.",
+          retryable: false,
+        };
+      }
+      if (file.size === 0) {
+        return {
+          id,
+          file,
+          status: "error",
+          error: "This file is empty. Choose a file with content.",
           retryable: false,
         };
       }

@@ -29,7 +29,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import AiRunEvidence from "./AiRunEvidence";
-import { proposalFieldLabel } from "@/lib/proposals/proposalFieldLabel";
+import {
+  formatMinorUnits,
+  isMinorUnitPath,
+  proposalFieldLabel,
+} from "@/lib/proposals/proposalFieldLabel";
 type Decision = {
   decision: "pending" | "accepted" | "modified" | "rejected";
   value?: unknown;
@@ -40,6 +44,23 @@ const displayValue = (value: unknown) => {
   if (value === undefined || value === null || value === "")
     return "Not provided";
   return typeof value === "object" ? JSON.stringify(value) : String(value);
+};
+// What the planner sees. Comparisons keep using displayValue on raw values.
+const showValue = (
+  path: string,
+  value: unknown,
+  currentValues: Record<string, unknown> = {},
+) => {
+  if (isMinorUnitPath(path)) {
+    const currencyPath = path.replace(/amountMinor$/, "currency");
+    const currency = currentValues[currencyPath];
+    const money = formatMinorUnits(
+      value,
+      typeof currency === "string" && currency ? currency : undefined,
+    );
+    if (money) return money;
+  }
+  return displayValue(value);
 };
 const hasMaterialValue = (value: unknown) =>
   value !== undefined &&
@@ -621,7 +642,7 @@ export default function ProposalContextPanel({
                           Current value
                         </dt>
                         <dd className="mt-1 break-words text-slate-800">
-                          {displayValue(current)}
+                          {showValue(canonical, current, review.currentValues)}
                         </dd>
                       </div>
                       <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
@@ -629,7 +650,7 @@ export default function ProposalContextPanel({
                           Suggested value
                         </dt>
                         <dd className="mt-1 break-words font-medium text-slate-950">
-                          {displayValue(item.value)}
+                          {showValue(canonical, item.value, review.currentValues)}
                         </dd>
                       </div>
                     </dl>
@@ -849,7 +870,7 @@ export default function ProposalContextPanel({
                                 Current
                               </dt>
                               <dd className="break-words text-slate-800">
-                                {displayValue(review.currentValues[canonical])}
+                                {showValue(canonical, review.currentValues[canonical], review.currentValues)}
                               </dd>
                             </div>
                             <div>
@@ -857,7 +878,7 @@ export default function ProposalContextPanel({
                                 New value
                               </dt>
                               <dd className="break-words text-slate-800">
-                                {displayValue(proposed)}
+                                {showValue(canonical, proposed, review.currentValues)}
                               </dd>
                             </div>
                           </dl>

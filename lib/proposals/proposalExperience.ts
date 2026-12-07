@@ -402,12 +402,20 @@ export const buildVendorReadyStatementOfWork = ({
   const name = eventName.trim() || "the event";
   const scope = eventType.trim() || "live event";
   const venue = venueName.trim() || "the selected venue";
-  const attendance = attendees.trim() || "the anticipated audience";
-  const rooms = roomCount.trim() || "the required";
+  const attendance = attendees.trim();
+  const rooms = roomCount.trim();
   const dates = startDate && endDate ? ` from ${startDate} through ${endDate}` : "";
   const description = [eventFormat.trim().toLowerCase(), scope].filter(Boolean).join(" ");
   const article = /^[aeiou]/i.test(description) ? "an" : "a";
-  return `Provide turnkey audiovisual production for ${name}, ${article} ${description} at ${venue}${dates}. Scope should support approximately ${attendance} attendees across ${rooms} room${rooms === "1" ? "" : "s"}, including equipment, qualified labor, installation, rehearsals, show operation, strike, and itemized pricing. Vendors should identify assumptions, exclusions, alternates, and value-added recommendations.`;
+  return `Provide turnkey audiovisual production for ${name}, ${article} ${description} at ${venue}${dates}. Scope should support ${audienceClause(attendance, rooms)}, including equipment, qualified labor, installation, rehearsals, show operation, strike, and itemized pricing. Vendors should identify assumptions, exclusions, alternates, and value-added recommendations.`;
+};
+
+// Missing counts read as plain words, never as "approximately the anticipated
+// audience attendees" or "the required rooms".
+const audienceClause = (attendance: string, rooms: string) => {
+  const audience = attendance ? `approximately ${attendance} attendees` : "the expected audience";
+  const space = rooms ? `${rooms} room${rooms === "1" ? "" : "s"}` : "all required rooms";
+  return `${audience} across ${space}`;
 };
 
 export const buildPersonalizedInvitation = ({

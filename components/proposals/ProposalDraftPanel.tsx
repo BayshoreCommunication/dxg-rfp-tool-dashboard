@@ -105,16 +105,22 @@ export default function ProposalDraftPanel({
     if (typeof latest.data.run.id === "string") setRunId(latest.data.run.id);
     await loadOverlays(latest.data);
   };
+  // The proposal version moves whenever context is applied, so it is read
+  // again right before drafting rather than trusted from mount.
+  const readVersion = async (): Promise<number | undefined> => {
+    const latest = await getLatestProposalContextAction(proposalId);
+    if (!latest.success || typeof latest.data.run.id !== "string")
+      return undefined;
+    const review = await getCandidateReviewAction(
+      proposalId,
+      latest.data.run.id,
+    );
+    return review.success ? review.data.proposalVersion : undefined;
+  };
   useEffect(() => {
     void (async () => {
-      const latest = await getLatestProposalContextAction(proposalId);
-      if (latest.success && typeof latest.data.run.id === "string") {
-        const review = await getCandidateReviewAction(
-          proposalId,
-          latest.data.run.id,
-        );
-        if (review.success) setVersion(review.data.proposalVersion);
-      }
+      const current = await readVersion();
+      if (current !== undefined && mounted.current) setVersion(current);
       const old = await getLatestProposalDraftAction(proposalId);
       if (old.success) {
         setDraft(old.data);
@@ -166,13 +172,17 @@ export default function ProposalDraftPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId, proposalId, runId, status]);
   const generate = async () => {
-    if (!version) {
+    setBusy(true);
+    setError(undefined);
+    const current = (await readVersion()) ?? version;
+    if (!mounted.current) return;
+    if (!current) {
+      setBusy(false);
       setError("Apply or review proposal context before drafting.");
       return;
     }
-    setBusy(true);
-    setError(undefined);
-    const r = await createProposalDraftAction(proposalId, version);
+    setVersion(current);
+    const r = await createProposalDraftAction(proposalId, current);
     setBusy(false);
     if (!r.success) {
       setError(r.message);
@@ -300,20 +310,24 @@ export default function ProposalDraftPanel({
   const regenerate = async (sectionKey: string) => {
     if (!draft || typeof draft.run.id !== "string" || sectionBusy[sectionKey])
       return;
-    if (typeof version !== "number") {
-      setOneSectionError(
+    const parentRunId = draft.run.id;
+    setSectionBusy((v) => ({ ...v, [sectionKey]: "regenerating" }));
+    setOneSectionError(sectionKey, undefined);
+    const current = (await readVersion()) ?? version;
+    if (!mounted.current) return;
+    if (typeof current !== "number") {
+      finishRegeneration(
         sectionKey,
         "Apply or review proposal context before regenerating.",
       );
       return;
     }
-    setSectionBusy((v) => ({ ...v, [sectionKey]: "regenerating" }));
-    setOneSectionError(sectionKey, undefined);
+    setVersion(current);
     const r = await regenerateDraftSectionAction(
       proposalId,
-      draft.run.id,
+      parentRunId,
       sectionKey,
-      version,
+      current,
       crypto.randomUUID(),
     );
     if (!mounted.current) return;
@@ -367,7 +381,7 @@ export default function ProposalDraftPanel({
             if (!draft.exportEnabled)
               return (
                 <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
-                  Downloading the proposal isn&apos;t available yet.
+                  Downloading from this step isn&apos;t available yet. Open the proposal preview and use Download PDF.
                 </p>
               );
             // Only accepted sections are exported, so the control says so

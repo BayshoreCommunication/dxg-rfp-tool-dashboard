@@ -115,6 +115,25 @@ export function useClickOutside<T extends HTMLElement>(
   }, [ref, handler]);
 }
 
+// Most tooltips sit inside their <label>; some sit beside it (Statement of
+// Work), which sent "this proposal field" to the assistant. Look a few levels
+// up for the nearest label, never past the field's own container.
+const findFieldLabel = (
+  button: HTMLElement,
+  field: HTMLElement | null,
+): HTMLLabelElement | null => {
+  const own = button.closest("label");
+  if (own) return own;
+  let node = button.parentElement;
+  for (let depth = 0; node && depth < 3; depth += 1) {
+    const near = node.querySelector("label");
+    if (near) return near;
+    if (node === field) break;
+    node = node.parentElement;
+  }
+  return field?.querySelector("label") ?? null;
+};
+
 export const InfoTooltip = ({ text }: { text: string }) => {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const iconRef = useRef<HTMLButtonElement>(null);
@@ -146,7 +165,7 @@ export const InfoTooltip = ({ text }: { text: string }) => {
     const room = button.closest<HTMLElement>(
       "[data-assistant-room-identifier]",
     );
-    const label = button.closest("label");
+    const label = findFieldLabel(button, field);
     const labelClone = label?.cloneNode(true) as HTMLElement | undefined;
     labelClone
       ?.querySelectorAll("button, svg")

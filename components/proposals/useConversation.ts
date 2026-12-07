@@ -450,6 +450,13 @@ export function useNotesScan(proposalId: string | null) {
 export function useSourceUpload(proposalId: string | null) {
   const tracker = useScanJobTracker(proposalId, sourceScanKey);
   const [busy, setBusy] = useState(false);
+  // The send flow needs the reason straight after a failed upload, before the
+  // tracker's state has re-rendered, so the last message is also kept here.
+  const lastErrorRef = useRef<string | null>(null);
+  const fail = useCallback((message: string) => {
+    lastErrorRef.current = message;
+    tracker.setError(message);
+  }, [tracker]);
 
   const upload = useCallback(async (
     file: File,
@@ -460,32 +467,34 @@ export function useSourceUpload(proposalId: string | null) {
     if (!target || busy) return null;
     setBusy(true);
     tracker.setError(null);
+    lastErrorRef.current = null;
     const operationKey = crypto.randomUUID();
     try {
     const session = await withSourceDeadline(createPrivateUploadSession(target, { name: file.name, type: file.type, size: file.size }, operationKey, classification));
-    if (!session.success) { tracker.setError(session.message); setBusy(false); return null; }
+    if (!session.success) { fail(session.message); setBusy(false); return null; }
     try {
       const putResponse = await fetch(session.data.uploadUrl, { method: "PUT", headers: session.data.requiredHeaders, body: file, signal: AbortSignal.timeout(120_000) });
       if (!putResponse.ok) throw new Error("upload failed");
     } catch {
-      tracker.setError("The private upload could not be completed. Check your connection and try again.");
+      fail("The private upload could not be completed. Check your connection and try again.");
       setBusy(false);
       return null;
     }
     const completed = await withSourceDeadline(completePrivateUpload(session.data.sourceId));
-    if (!completed.success) { tracker.setError(completed.message); setBusy(false); return null; }
+    if (!completed.success) { fail(completed.message); setBusy(false); return null; }
     const queued = await withSourceDeadline(createSourceScanJob(session.data.sourceId, operationKey));
-    if (!queued.success) { tracker.setError(queued.message); setBusy(false); return null; }
+    if (!queued.success) { fail(queued.message); setBusy(false); return null; }
     tracker.track(queued.data, target);
     setBusy(false);
     return session.data.sourceId;
     } catch {
-      tracker.setError("The private upload could not be completed. Please try again.");
+      fail("The private upload could not be completed. Please try again.");
       return null;
     } finally {
       setBusy(false);
     }
-  }, [proposalId, busy, tracker]);
+  }, [proposalId, busy, tracker, fail]);
+  const readUploadError = useCallback(() => lastErrorRef.current, []);
 
   return {
     uploadJob: tracker.job,
@@ -493,6 +502,7 @@ export function useSourceUpload(proposalId: string | null) {
     uploadError: tracker.error,
     uploadBusy: busy,
     upload,
+    readUploadError,
   };
 }
 
