@@ -13,6 +13,7 @@ import { Badge, EmptyState, InlineError, primaryButtonClass, primaryButtonStyle,
 import { useOrgAccess } from "../members/useOrgAccess";
 import { ArchiveTeamDialog, TeamNameDialog } from "./TeamDialogs";
 import TeamDrawer from "./TeamDrawer";
+import { settleAction } from "@/lib/settleAction";
 
 type DialogState = { kind: "create" } | { kind: "rename"; team: Team } | { kind: "archive"; team: Team } | null;
 
@@ -27,7 +28,7 @@ export default function TeamsSettings() {
   const admin = Boolean(access?.canManageMembers);
 
   const loadTeams = useCallback(async () => {
-    const result = await listTeamsAction();
+    const result = await settleAction(() => listTeamsAction(), "Teams couldn't be loaded.");
     if (result.success) {
       setTeams(result.data ?? []);
       setLoadError(null);
@@ -41,7 +42,7 @@ export default function TeamsSettings() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadTeams();
     if (access.canManageMembers) {
-      void listMembersAction().then((result) => {
+      void settleAction(() => listMembersAction(), "Members couldn't be loaded.").then((result) => {
         if (result.success) setMembers(result.data ?? []);
       });
     }

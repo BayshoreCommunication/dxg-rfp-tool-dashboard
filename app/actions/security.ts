@@ -51,6 +51,8 @@ const call = async <T,>(
       ...init,
       cache: "no-store",
       headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
+      // Reads give up rather than leave a panel spinning; writes are left alone.
+      ...(init.method === "GET" ? { signal: AbortSignal.timeout(20_000) } : {}),
     });
     const body = ((await response.json().catch(() => null)) ?? {}) as Body;
     if (!response.ok || body.success === false) {

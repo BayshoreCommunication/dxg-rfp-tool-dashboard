@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getOrganizationAccessAction } from "@/app/actions/organizationMembers";
 import { orgErrorMessage } from "./errorMessages";
 import type { OrgAccess } from "./types";
+import { settleAction } from "@/lib/settleAction";
 
 // The signed-in user's organization role, worked out once per screen; reload() after an
 // ownership transfer changes it.
@@ -14,7 +15,7 @@ export const useOrgAccess = () => {
 
   useEffect(() => {
     let mounted = true;
-    getOrganizationAccessAction().then((result) => {
+    settleAction(() => getOrganizationAccessAction(), "We couldn't load your organization. Reload the page.").then((result) => {
       if (!mounted) return;
       if (result.success && result.data) {
         setAccess(result.data);

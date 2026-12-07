@@ -19,6 +19,7 @@ import GuidancePanel from "./GuidancePanel";
 import KeyQuestionsPanel from "./KeyQuestionsPanel";
 import ProposalContextPanel from "./ProposalContextPanel";
 import ProposalDraftPanel from "./ProposalDraftPanel";
+import { settleAction } from "@/lib/settleAction";
 
 const labels = ["Provide Information", "Review the Draft", "Answer Key Questions", "See Guidance", "Publish"];
 type WorkflowStep = 1 | 2 | 3 | 4 | 5;
@@ -55,7 +56,7 @@ export default function ProposalWorkflowShell({
   useEffect(() => {
     let active = true;
     const loadRevision = ++selectionRevision.current;
-    void getProposalWorkflowAction(proposalId).then((result) => {
+    void settleAction(() => getProposalWorkflowAction(proposalId), "The proposal journey couldn't be loaded. Reload the page to try again.").then((result) => {
       if (!active) return;
       if (!result.success) {
         if (selectionRevision.current === loadRevision) setBusy(false);
@@ -134,7 +135,7 @@ export default function ProposalWorkflowShell({
   // patched here for step 3, which restated a count the server already computes
   // — a second definition of "answered" whose only possible contribution was to
   // disagree. Every status and summary now comes from one place.
-  const steps = data?.steps ?? ([1, 2, 3, 4, 5] as const).map((id) => ({ id, key: "", label: labels[id - 1], status: "available" as const, summary: "Loading…" }));
+  const steps = data?.steps ?? ([1, 2, 3, 4, 5] as const).map((id) => ({ id, key: "", label: labels[id - 1], status: "available" as const, summary: error ? "Unavailable" : "Loading…" }));
   const isPublished = proposalIsPublished || data?.state?.phase === "published";
   // When the next step IS generating the draft, deep-link so the assistant
   // starts generation on arrival — one click instead of two.

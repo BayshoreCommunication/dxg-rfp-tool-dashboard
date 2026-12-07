@@ -22,6 +22,7 @@ import {
   primaryButtonStyle,
   secondaryButtonClass,
 } from "./ui";
+import { settleAction } from "@/lib/settleAction";
 
 type Props = {
   settings: OrganizationSecurity;
@@ -161,7 +162,7 @@ const MemberResetPanel = () => {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await listSecurityMembersAction();
+    const res = await settleAction(() => listSecurityMembersAction(), "Couldn't load your organization's members.");
     if (res.success && res.data) {
       setMembers(res.data.members);
       setMe(res.data.me);

@@ -50,6 +50,7 @@ const request = async <T>(
 ): Promise<AssistantActionResult<T>> => {
   const correlationId = crypto.randomUUID();
   try {
+    const isRead = !init?.method || init.method === "GET";
     const response = await authenticatedBackendFetch(`${BACKEND_URL}${path}`, {
       ...init,
       cache: "no-store",
@@ -57,6 +58,10 @@ const request = async <T>(
         "X-Correlation-ID": correlationId,
         ...(init?.headers ?? {}),
       },
+      // A read that never answers kept the popup on "Opening Assistant…".
+      ...(isRead && !init?.signal
+        ? { signal: AbortSignal.timeout(30_000) }
+        : {}),
     });
     const payload: unknown = await response.json().catch(() => null);
     const body = isRecord(payload) ? payload : {};
