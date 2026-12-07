@@ -128,8 +128,13 @@ const SigninPage = ({
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      setError("Please enter both email and password.");
+    // Step 2 already has the email, so name only the field that is missing.
+    if (!email) {
+      setError("Enter your email address.");
+      return;
+    }
+    if (!password) {
+      setError("Please enter your password.");
       return;
     }
     setLoading(true);
