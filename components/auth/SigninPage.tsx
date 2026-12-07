@@ -4,6 +4,7 @@ import { discoverSignInMethodAction, signInAction } from "@/app/actions/auth";
 import type { PendingTwoFactorView } from "@/lib/auth/twoFactor";
 import { normalizeSsoEmail, ssoErrorMessage, ssoStartPath } from "@/lib/auth/sso";
 import { DEFAULT_SIGNED_IN_PATH, SESSION_EXPIRED_MESSAGE } from "@/lib/auth/callbackUrl";
+import { linkedProviderNames, type LinkedProvider } from "@/lib/auth/linkedProvider";
 import { Building2, Check, Eye, EyeOff, KeyRound, Mail, Quote, ShieldCheck } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
@@ -60,8 +61,34 @@ const replaceLocation: Navigate = (path) => window.location.replace(path);
 
 /* Email first: "Continue" asks the backend whether the email's domain uses
    company SSO, then shows company sign-in or the password form. One email
-   field for both. */
-type Stage = "email" | "password" | "company";
+   field for both. An account made by Google or Microsoft sign-in that never
+   chose a password gets "social": its provider buttons instead of a password
+   form it can't use. */
+type Stage = "email" | "password" | "company" | "social";
+
+/* The buttons for the providers an account is linked to; both when it isn't
+   known which. */
+const LinkedProviderButtons = ({
+  providers,
+  onGoogle,
+  disabled,
+}: {
+  providers: LinkedProvider[];
+  onGoogle: () => void;
+  disabled?: boolean;
+}) => {
+  const offered = providers.length ? providers : (["google", "microsoft"] as LinkedProvider[]);
+  return (
+    <div className="mb-6 space-y-4">
+      {offered.includes("google") ? (
+        <GoogleButton onClick={onGoogle} disabled={disabled} spacing="" />
+      ) : null}
+      {offered.includes("microsoft") ? (
+        <MicrosoftButton href={ssoStartPath({ kind: "microsoft" })} disabled={disabled} />
+      ) : null}
+    </div>
+  );
+};
 
 const SigninPage = ({
   authError,
@@ -87,12 +114,17 @@ const SigninPage = ({
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [stage, setStage] = useState<Stage>("email");
+  // Google or Microsoft, when the backend says this account is linked to them.
+  const [providers, setProviders] = useState<LinkedProvider[]>([]);
   const [twoFactor, setTwoFactor] = useState<PendingTwoFactorView | null>(
     pendingTwoFactor ?? null,
   );
   const [error, setError] = useState(() => (authError ? ssoErrorMessage(authError) : ""));
 
   const goToDashboard = () => navigate(callbackUrl);
+  // The account chooser opens on the email already typed.
+  const continueWithGoogle = () =>
+    signIn("google", { callbackUrl }, email ? { login_hint: email } : undefined);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,6 +142,8 @@ const SigninPage = ({
         setTwoFactor(res.twoFactor);
       } else if (!res.success) {
         setError(res.message || "Login failed. Please try again.");
+        // USE_LINKED_PROVIDER: offer the provider right here, beside the message.
+        if (res.providers) setProviders(res.providers);
       } else {
         goToDashboard();
       }
@@ -136,6 +170,7 @@ const SigninPage = ({
         return;
       }
       setEmail(address);
+      setProviders(res.providers ?? []);
       setStage(res.method);
     } catch {
       // Can't tell: the password form still works, and company sign-in is a click away.
@@ -148,6 +183,7 @@ const SigninPage = ({
 
   const changeEmail = () => {
     setStage("email");
+    setProviders([]);
     setPassword("");
     setError("");
   };
@@ -225,6 +261,45 @@ const SigninPage = ({
             {loading ? "Checking..." : "Continue"}
           </AuthPrimaryButton>
         </form>
+      ) : null}
+
+      {stage === "social" ? (
+        <>
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50/60 p-4">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <div className="min-w-0 text-[13.5px] font-medium leading-snug text-gray-600">
+              <p>
+                <span className="break-all font-bold text-gray-900">{email}</span> signs in with{" "}
+                {linkedProviderNames(providers)}. Continue with {linkedProviderNames(providers)} to
+                get into your account.
+              </p>
+              <button
+                type="button"
+                onClick={changeEmail}
+                className="mt-1 font-bold text-primary hover:text-blue-500"
+              >
+                Use a different email
+              </button>
+            </div>
+          </div>
+          <LinkedProviderButtons providers={providers} onGoogle={continueWithGoogle} disabled={loading} />
+          <p className="mb-6 text-center text-[13px] font-medium text-gray-400">
+            Want to sign in with a password too?{" "}
+            <Link href="/forgot-password" className="font-bold text-primary hover:text-blue-500">
+              Set a password
+            </Link>
+          </p>
+        </>
+      ) : null}
+
+      {stage === "password" && providers.length ? (
+        <>
+          <p className="mb-4 text-center text-[13.5px] font-medium text-gray-500">
+            This account is linked to {linkedProviderNames(providers)} sign-in.
+          </p>
+          <LinkedProviderButtons providers={providers} onGoogle={continueWithGoogle} disabled={loading} />
+          <AuthDivider />
+        </>
       ) : null}
 
       {stage === "password" ? (

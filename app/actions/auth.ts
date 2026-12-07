@@ -31,6 +31,13 @@ import { ORGANIZATION_BLOCKED_MESSAGE } from "@/lib/auth/organizationBlocked";
 import { hasSsoErrorMessage, sanitizeHandoff, ssoErrorMessage } from "@/lib/auth/sso";
 
 import { BACKEND_URL } from "@/lib/config";
+import {
+  USE_LINKED_PROVIDER,
+  linkedProviderMessage,
+  parseLinkedProviders,
+  readLinkedProviderCode,
+  type LinkedProvider,
+} from "@/lib/auth/linkedProvider";
 
 const getErrorMessage = (error: unknown, fallback = "Network error") =>
   error instanceof Error && error.message ? error.message : fallback;
@@ -200,6 +207,8 @@ export type SignInActionResult = {
   // Set when the identity was proven and a second factor is needed. Holds no
   // secret: the challenge token stays in an httpOnly cookie on the server.
   twoFactor?: PendingTwoFactorView;
+  // USE_LINKED_PROVIDER: the account signs in with these instead (may be empty: unknown which).
+  providers?: LinkedProvider[];
 };
 
 // Next-auth's server signIn() either returns a URL (with ?error= on some
@@ -241,6 +250,15 @@ export async function signInAction(
       twoFactor: capture.outcome.twoFactor,
     };
   }
+  const linkedProviders = readLinkedProviderCode(code);
+  if (linkedProviders) {
+    return {
+      success: false,
+      code: USE_LINKED_PROVIDER,
+      providers: linkedProviders,
+      message: linkedProviderMessage(linkedProviders),
+    };
+  }
   if (code) {
     return {
       success: false,
@@ -258,7 +276,9 @@ export async function signInAction(
    SIGN IN — email first
 ───────────────────────────────────────── */
 export type SignInMethodResult =
-  | { success: true; method: "company" | "password" }
+  // "social": the account never chose a password; continue with `providers` (empty: unknown
+  // which). "password" may carry `providers` for an older account linked to Google or Microsoft.
+  | { success: true; method: "company" | "password" | "social"; providers?: LinkedProvider[] }
   | { success: false; message: string };
 
 /* The sign-in page asks for the email, then shows company SSO or the password
@@ -279,8 +299,9 @@ export async function discoverSignInMethodAction(email: string): Promise<SignInM
     const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (res.status === 400) return { success: false, message: "Enter a valid email address." };
     if (res.status === 429) return { success: false, message: "Too many attempts. Wait a few minutes and try again." };
-    if (res.ok && (data?.method === "company" || data?.method === "password")) {
-      return { success: true, method: data.method };
+    if (res.ok && (data?.method === "company" || data?.method === "password" || data?.method === "social")) {
+      const providers = parseLinkedProviders(data.providers);
+      return { success: true, method: data.method, ...(providers.length || data.method === "social" ? { providers } : {}) };
     }
     return { success: true, method: "password" };
   } catch {
