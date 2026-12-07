@@ -148,7 +148,7 @@ const SignupPage = ({
     e.preventDefault();
     const address = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
-      setError("Enter your work email address.");
+      setError(address ? "Enter a valid work email address." : "Enter your work email address.");
       return;
     }
     void run(async () => {

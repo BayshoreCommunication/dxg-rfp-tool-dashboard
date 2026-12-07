@@ -294,11 +294,13 @@ describe('SignupPage', () => {
     expect(mockSignIn).toHaveBeenCalledWith('pat@acme.test', 'correct-horse-9', false)
   })
 
-  it('stops an unusable email before the server', () => {
+  it('stops an unusable email before the server, telling malformed apart from empty', () => {
     render(<SignupPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter your work email address.')
     fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'pat' } })
     fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }))
-    expect(screen.getByRole('alert')).toHaveTextContent(/work email/)
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid work email address.')
     expect(mockSendOtp).not.toHaveBeenCalled()
   })
 

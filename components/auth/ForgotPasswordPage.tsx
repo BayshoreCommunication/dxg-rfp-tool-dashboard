@@ -10,6 +10,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { normalizeSsoEmail } from "@/lib/auth/sso";
 
 const ForgotPasswordPage = () => {
   const router = useRouter();
@@ -27,15 +28,19 @@ const ForgotPasswordPage = () => {
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) {
-      setError("Please enter your email.");
+    // The form skips the browser's own check, so a malformed address gets its own message
+    // instead of a browser bubble or the empty-field one.
+    const address = normalizeSsoEmail(email);
+    if (!address) {
+      setError(email.trim() ? "Enter a valid email address." : "Please enter your email.");
       return;
     }
     setLoading(true);
     setError("");
     setSuccessMsg("");
 
-    const res = await sendForgotPasswordOtpAction(email);
+    setEmail(address);
+    const res = await sendForgotPasswordOtpAction(address);
     if (res.success) {
       setSuccessMsg(res.message);
       setResendCooldown(60);
@@ -113,7 +118,7 @@ const ForgotPasswordPage = () => {
 
   // Step 1 Form: Email
   const renderStep1 = () => (
-    <form onSubmit={handleSendOtp}>
+    <form onSubmit={handleSendOtp} noValidate>
       <div className="mb-6 group">
         <label htmlFor="forgot-password-email" className="mb-2 block text-[13px] font-bold text-gray-700">
           Email Address
