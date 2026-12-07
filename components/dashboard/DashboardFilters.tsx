@@ -2,7 +2,7 @@
 
 import { LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import DateRangePicker, { formatRangeDay } from "@/components/ui/DateRangePicker";
 import type { DashboardFilterKey, FilterOption } from "./rfpDashboardModel";
 
@@ -27,6 +27,36 @@ export type DashboardFiltersProps = {
 };
 
 export const SEARCH_DEBOUNCE_MS = 300;
+
+// Space kept between the panel, its button and the edges it must stay inside.
+const PANEL_GAP = 8;
+// Below this the panel scrolls rather than shrinking further.
+const PANEL_MIN_HEIGHT = 200;
+
+export type PanelPlacement = { side: "below" | "above"; maxHeight: number };
+
+// Where the Filters panel fits between `ceiling` (the bottom of a fixed header) and `floor`
+// (the top of the floating support button or a fixed bottom bar). It opens below its button,
+// as before, when there is room. Otherwise it opens on the side with more room, and scrolls
+// inside if even that is too short.
+export const placePanel = ({
+  buttonTop,
+  buttonBottom,
+  ceiling,
+  floor,
+  panelHeight,
+}: {
+  buttonTop: number;
+  buttonBottom: number;
+  ceiling: number;
+  floor: number;
+  panelHeight: number;
+}): PanelPlacement => {
+  const below = floor - buttonBottom - PANEL_GAP * 2;
+  const above = buttonTop - ceiling - PANEL_GAP * 2;
+  const side = panelHeight <= below || below >= above ? "below" : "above";
+  return { side, maxHeight: Math.max(PANEL_MIN_HEIGHT, Math.floor(side === "below" ? below : above)) };
+};
 
 const fieldLabelClass = "mb-1.5 block text-xs font-semibold text-slate-600";
 const fieldClass =
@@ -94,6 +124,7 @@ export default function DashboardFilters({ search, owner, team, venueCity, event
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
+  const [placement, setPlacement] = useState<PanelPlacement | null>(null);
   const panelId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -160,6 +191,35 @@ export default function DashboardFilters({ search, owner, team, venueCity, event
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open, dateOpen, close]);
+
+  // Places the panel before it is painted, and again when the window changes size or scrolls.
+  // Fixed bars cover the window's edges: the header at the top, and the support button and the
+  // phone navigation bar at the bottom. The panel stays between them.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const button = buttonRef.current?.getBoundingClientRect();
+      const panel = panelRef.current;
+      if (!button || !panel) return;
+      let ceiling = 0;
+      let floor = window.innerHeight;
+      for (const element of document.querySelectorAll<HTMLElement>("header, nav, .support-fab")) {
+        if (getComputedStyle(element).position !== "fixed") continue;
+        const rect = element.getBoundingClientRect();
+        if (rect.height === 0) continue;
+        if (rect.bottom <= button.top) ceiling = Math.max(ceiling, rect.bottom);
+        else if (rect.top >= button.bottom) floor = Math.min(floor, rect.top);
+      }
+      setPlacement(placePanel({ buttonTop: button.top, buttonBottom: button.bottom, ceiling, floor, panelHeight: panel.scrollHeight }));
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, { passive: true });
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place);
+    };
+  }, [open]);
 
   // Opening moves focus to the first control in the panel.
   useEffect(() => {
@@ -238,7 +298,11 @@ export default function DashboardFilters({ search, owner, team, venueCity, event
                   close(true);
                 }
               }}
-              className="absolute left-0 right-0 top-full z-30 mt-2 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:left-auto sm:w-80"
+              data-side={placement?.side ?? "below"}
+              style={placement ? { maxHeight: placement.maxHeight } : undefined}
+              className={`absolute left-0 right-0 z-30 space-y-4 overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:left-auto sm:w-80 ${
+                placement?.side === "above" ? "bottom-full mb-2" : "top-full mt-2"
+              }`}
             >
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm font-bold text-slate-900">Filters</p>
