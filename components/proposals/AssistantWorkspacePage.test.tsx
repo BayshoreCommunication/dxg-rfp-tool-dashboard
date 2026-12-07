@@ -895,6 +895,43 @@ describe("AssistantWorkspacePage", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  test("shows the plan's limit screen in place of an empty workspace", async () => {
+    render(<AssistantWorkspacePage limitScreen={<p data-testid="limit-screen">Limit reached</p>} />);
+    expect(screen.getByTestId("limit-screen")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Message the proposal assistant")).not.toBeInTheDocument();
+  });
+
+  test("the refresh after a first send takes the last slot keeps the conversation on screen", async () => {
+    // Creating the proposal revalidates the route, and the fresh server render now says the plan
+    // is at its limit. That render reaches the workspace while the create is still settling.
+    let created!: (value: Awaited<ReturnType<typeof createProposalAction>>) => void;
+    mockedCreateProposal.mockImplementationOnce(() => new Promise(resolve => { created = resolve; }));
+    mockedPostMessage.mockResolvedValue({
+      success: true,
+      correlationId: "test-correlation",
+      data: { created: true, message: null, assistantMessageId: null, run: null },
+    });
+    const limit = <p data-testid="limit-screen">Limit reached</p>;
+
+    const { rerender } = render(<AssistantWorkspacePage />);
+    fireEvent.change(await screen.findByLabelText("Message the proposal assistant"), { target: { value: "A synthetic conference brief." } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => expect(mockedCreateProposal).toHaveBeenCalledTimes(1));
+
+    rerender(<AssistantWorkspacePage limitScreen={limit} />);
+    expect(screen.queryByTestId("limit-screen")).not.toBeInTheDocument();
+
+    await act(async () => { created({ success: true, message: "ok", data: { _id: PROPOSAL_ID } }); });
+    await waitFor(() => expect(mockedPostMessage).toHaveBeenCalledWith(
+      PROPOSAL_ID,
+      { content: "A synthetic conference brief.", intent: "chat" },
+      expect.any(String),
+    ));
+    rerender(<AssistantWorkspacePage limitScreen={limit} />);
+    expect(screen.queryByTestId("limit-screen")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Message the proposal assistant")).toBeInTheDocument();
+  });
+
   test("a slow first message keeps the original route until it is durably accepted", async () => {
     mockedCreateProposal.mockResolvedValue({success:true,message:'ok',data:{_id:PROPOSAL_ID}});
     let accept!: (value: Awaited<ReturnType<typeof postConversationMessageAction>>) => void;

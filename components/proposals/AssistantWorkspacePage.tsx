@@ -2973,6 +2973,7 @@ export default function AssistantWorkspacePage({
   autoTask,
   initialStarter,
   extraStarter,
+  limitScreen,
   voiceInputEnabled = true,
 }: {
   initialProposalId?: string;
@@ -2986,6 +2987,10 @@ export default function AssistantWorkspacePage({
   /** One more way to start, shown after the built-in starters (ORG-605:
       "Start from a template"). */
   extraStarter?: ReactNode;
+  /** Shown instead of the workspace when the plan has no proposal left to start (ORG-602). Only
+      before this workspace has a proposal or has asked for one: creating the proposal that takes
+      the last slot refreshes the route, and that refresh must not replace the conversation. */
+  limitScreen?: ReactNode;
   /** Allows a parent surface to hide voice input when needed. */
   voiceInputEnabled?: boolean;
 }) {
@@ -3133,6 +3138,8 @@ export default function AssistantWorkspacePage({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const creatingRef = useRef(false);
+  // Set before the create request leaves, so the refresh it causes finds it already set.
+  const [createRequested, setCreateRequested] = useState(false);
 
   // A general-assistant handoff may carry the user's last question in
   // sessionStorage. It is consumed once and remains an unsent composer draft;
@@ -3789,6 +3796,7 @@ export default function AssistantWorkspacePage({
     if (proposalId) return proposalId;
     if (creatingRef.current) return null;
     creatingRef.current = true;
+    setCreateRequested(true);
     setCreateError(null);
     const result = await createProposalAction({
       event: { eventName: 'Untitled proposal' },
@@ -5293,6 +5301,8 @@ export default function AssistantWorkspacePage({
                     ? 'Answer the key questions below, or ask me anything in the thread.'
                     : 'Ask me anything in the thread, or say “Generate draft” when you’re ready.',
               };
+
+  if (limitScreen && !proposalId && !createRequested) return <>{limitScreen}</>;
 
   return (
     <div className="h-[calc(100dvh-8.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 overflow-hidden bg-surface md:h-auto md:min-h-[calc(100svh-9rem)] md:overflow-visible md:bg-surface md:py-2 lg:bg-slate-100/70 xl:flex xl:h-[calc(100dvh-3rem)] xl:min-h-0 xl:flex-col xl:overflow-hidden">
