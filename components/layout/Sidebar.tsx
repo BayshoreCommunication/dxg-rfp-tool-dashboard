@@ -640,6 +640,8 @@ const Sidebar = ({
               key={item.id}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
+              // The bar shows a short label ("Vendor"); screen readers get the full name.
+              aria-label={mobileTitle !== item.title ? item.title : undefined}
               className={cn(
                 "relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
                 isActive ? "text-primary" : "text-slate-400",

@@ -54,4 +54,12 @@ describe('TopHeader', () => {
     expect(screen.queryByRole('link', { name: 'Vendors' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Templates' })).not.toBeInTheDocument()
   })
+
+  // BUG-18: phones wrap the sections instead of hiding some behind a sideways scroll.
+  it('wraps the sections on phones and keeps one row from the sm breakpoint', () => {
+    renderAs('planner')
+    const nav = screen.getByRole('navigation', { name: 'Settings sections' })
+    expect(nav).toHaveClass('flex-wrap', 'sm:flex-nowrap', 'sm:overflow-x-auto')
+    expect(nav).not.toHaveClass('overflow-x-auto')
+  })
 })

@@ -1,5 +1,5 @@
 import { signOutAction } from "@/app/actions/auth";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Sidebar from "./Sidebar";
 
 jest.mock("next/navigation", () => ({
@@ -29,6 +29,12 @@ jest.mock("@/config/navigation", () => ({
       title: "Proposals",
       href: "/proposals",
       icon: <span aria-hidden>P</span>,
+    },
+    {
+      id: "vendor-responses",
+      title: "Vendor Responses",
+      href: "/vendor-responses",
+      icon: <span aria-hidden>V</span>,
     },
     {
       id: "support",
@@ -188,5 +194,17 @@ describe("Sidebar AI Assistant launcher", () => {
     expect(
       screen.queryByRole("link", { name: "Start a new proposal conversation" }),
     ).not.toBeInTheDocument();
+  });
+
+  test("gives the short Vendor label in the bottom bar its full name", () => {
+    render(<Sidebar />);
+    const mobileNav = screen.getByRole("navigation", {
+      name: "Mobile primary navigation",
+    });
+    const vendor = within(mobileNav).getByRole("link", {
+      name: "Vendor Responses",
+    });
+    expect(vendor).toHaveTextContent("Vendor");
+    expect(vendor).toHaveAttribute("href", "/vendor-responses");
   });
 });
