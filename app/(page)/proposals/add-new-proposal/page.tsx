@@ -32,10 +32,8 @@ const Page = async ({
 
   // Starting a new RFP at the plan's limit: say so here instead of letting someone fill one in
   // that the backend would refuse to save (ORG-602). An existing RFP (?proposalId=) is not a new one.
-  if (!proposalId) {
-    const rfpUsage = await loadRfpUsage();
-    if (rfpUsage?.atLimit) return <RfpLimitReached usage={rfpUsage} />;
-  }
+  const rfpUsage = proposalId ? null : await loadRfpUsage();
+  const limitScreen = rfpUsage?.atLimit ? <RfpLimitReached usage={rfpUsage} /> : undefined;
 
   // ORG-605: members who can use RFP templates (not Viewers) get "Start from a template" here.
   const { canUse: templates } = await getTemplateAccessAction();
@@ -47,14 +45,19 @@ const Page = async ({
     // exists it has one canonical assistant URL, so older links carrying
     // ?proposalId= are sent there instead of rendering a second copy.
     if (proposalId) redirect(`/proposals/${proposalId}/assistant`);
+    // The workspace shows the limit screen itself, and only until it has a proposal. A Send that
+    // takes the last slot revalidates this route, and the fresh render then reports the limit:
+    // returning the limit screen here would replace the conversation that was just started.
     return (
       <AssistantWorkspacePage
         initialStarter={initialStarter}
         extraStarter={templates ? <StartFromTemplate /> : undefined}
+        limitScreen={limitScreen}
       />
     );
   }
 
+  if (limitScreen) return limitScreen;
   return (
     <div>
       {templates && <StartFromTemplate variant="banner" />}

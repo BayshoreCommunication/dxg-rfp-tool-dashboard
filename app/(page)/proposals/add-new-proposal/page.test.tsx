@@ -2,15 +2,20 @@ import { render, screen } from "@testing-library/react";
 
 // ORG-602: the plan includes everything in these tests; the locked states are covered in
 // components/entitlements/planGate.test.tsx and e2e/plan-locked-states.spec.ts.
+const mockRfpUsage = jest.fn(async (): Promise<unknown> => null);
 jest.mock("@/components/entitlements/planGate", () => ({
   planLockedScreen: jest.fn(async () => null),
   planLockedRefusal: jest.fn(async () => null),
-  loadRfpUsage: jest.fn(async () => null),
+  loadRfpUsage: () => mockRfpUsage(),
+}));
+jest.mock("@/components/entitlements/RfpLimitReached", () => ({
+  __esModule: true,
+  default: () => <div data-testid="rfp-limit-reached" />,
 }));
 jest.mock("@/components/proposals/AssistantWorkspacePage", () => ({
   __esModule: true,
-  default: ({ initialProposalId, extraStarter }: { initialProposalId?: string; extraStarter?: React.ReactNode }) => (
-    <div data-testid="assistant-workspace">{initialProposalId ?? "no-id"}{extraStarter}</div>
+  default: ({ initialProposalId, extraStarter, limitScreen }: { initialProposalId?: string; extraStarter?: React.ReactNode; limitScreen?: React.ReactNode }) => (
+    <div data-testid="assistant-workspace">{initialProposalId ?? "no-id"}{extraStarter}{limitScreen}</div>
   ),
 }));
 
@@ -108,6 +113,23 @@ describe("/proposals/add-new-proposal", () => {
     render(await Page({ searchParams: Promise.resolve({}) }));
 
     expect(screen.queryByTestId("start-from-template")).not.toBeInTheDocument();
+  });
+
+  test("hands the limit screen to the workspace, which keeps a conversation it already started", async () => {
+    mockRfpUsage.mockResolvedValueOnce({ atLimit: true });
+    const Page = await loadPage("true");
+    render(await Page({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByTestId("assistant-workspace")).toContainElement(screen.getByTestId("rfp-limit-reached"));
+  });
+
+  test("shows the limit screen instead of the wizard when conversations are disabled", async () => {
+    mockRfpUsage.mockResolvedValueOnce({ atLimit: true });
+    const Page = await loadPage("false");
+    render(await Page({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByTestId("rfp-limit-reached")).toBeInTheDocument();
+    expect(screen.queryByTestId("create-wizard")).not.toBeInTheDocument();
   });
 
   test("falls back to the wizard when conversations are disabled", async () => {
