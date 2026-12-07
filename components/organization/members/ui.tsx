@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle, X } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 // Small building blocks shared by the Users, Invitations and Teams screens. Classes follow
@@ -53,11 +53,46 @@ export const Spinner = ({ size = 14 }: { size?: number }) => (
   <LoaderCircle size={size} className="animate-spin" aria-hidden="true" />
 );
 
-export const InlineError = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className="break-words rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm leading-5 text-red-700">
-    {children}
-  </p>
-);
+// onRetry adds a "Try again" button, for a load that failed: the panel stays mounted in the
+// settings dialog, so switching away and back does not reload it.
+export const InlineError = ({ children, onRetry }: { children: ReactNode; onRetry?: () => unknown }) =>
+  onRetry ? (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm leading-5 text-red-700">
+      <p className="min-w-0 break-words">{children}</p>
+      <RetryButton onRetry={onRetry} />
+    </div>
+  ) : (
+    <p role="alert" className="break-words rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm leading-5 text-red-700">
+      {children}
+    </p>
+  );
+
+// Shows "Trying again…" while the retry is in flight, so a slow server still gives feedback.
+export const RetryButton = ({ onRetry }: { onRetry: () => unknown }) => {
+  const [busy, setBusy] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => () => {
+    mounted.current = false;
+  }, []);
+  const retry = async () => {
+    setBusy(true);
+    try {
+      await onRetry();
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void retry()}
+      disabled={busy}
+      className="inline-flex min-h-9 shrink-0 items-center rounded-md border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+    >
+      {busy ? "Trying again…" : "Try again"}
+    </button>
+  );
+};
 
 export const EmptyState = ({ icon, title, body, action }: { icon: ReactNode; title: string; body?: string; action?: ReactNode }) => (
   <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-[#e4e4e4] bg-[#fafbfc] px-6 py-12 text-center">

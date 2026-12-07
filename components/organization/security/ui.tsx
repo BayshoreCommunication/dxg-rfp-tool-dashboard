@@ -3,6 +3,7 @@
 import { Check, Copy, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "react-toastify";
+import { RetryButton } from "../members/ui";
 
 export const labelClass = "mb-2 block text-sm font-semibold text-[#969798]";
 export const inputClass =
@@ -52,11 +53,18 @@ export const StatusPill = ({ on, onText = "On", offText = "Off" }: { on: boolean
   </span>
 );
 
-export const InlineError = ({ message }: { message?: string | null }) =>
+export const InlineError = ({ message, onRetry }: { message?: string | null; onRetry?: () => unknown }) =>
   message ? (
-    <p role="alert" className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-      {message}
-    </p>
+    onRetry ? (
+      <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p className="min-w-0 break-words">{message}</p>
+        <RetryButton onRetry={onRetry} />
+      </div>
+    ) : (
+      <p role="alert" className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        {message}
+      </p>
+    )
   ) : null;
 
 export const CopyButton = ({ value, label = "Copy" }: { value: string; label?: string }) => {

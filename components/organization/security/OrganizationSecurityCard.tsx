@@ -242,7 +242,7 @@ const MemberResetPanel = () => {
         </button>
       </div>
       {blocked ? <p className="mt-2 text-sm text-amber-700">{blocked}</p> : null}
-      <InlineError message={loadError ?? error} />
+      <InlineError message={loadError ?? error} onRetry={loadError ? load : undefined} />
 
       <ConfirmDialog
         open={confirming}

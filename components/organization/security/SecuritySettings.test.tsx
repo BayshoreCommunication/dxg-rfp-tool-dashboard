@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import SecuritySettings from "./SecuritySettings";
 
 const mockOrgSecurity = jest.fn();
@@ -48,5 +48,16 @@ describe("SecuritySettings", () => {
     expect(screen.queryByRole("link", { name: /audit log/i })).not.toBeInTheDocument();
     expect(screen.queryByText("organization-security")).not.toBeInTheDocument();
     noSupportAccess();
+  });
+
+  it("lets an Owner or Admin try again after the organization settings fail to load", async () => {
+    mockOrgSecurity
+      .mockResolvedValueOnce({ success: false, message: "Network error", code: "NETWORK_ERROR" })
+      .mockResolvedValueOnce(ownerOrAdmin);
+    render(<SecuritySettings />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("organization-security")).toBeInTheDocument();
+    expect(mockOrgSecurity).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 });

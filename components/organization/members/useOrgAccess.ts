@@ -15,13 +15,13 @@ export const useOrgAccess = () => {
 
   useEffect(() => {
     let mounted = true;
-    settleAction(() => getOrganizationAccessAction(), "We couldn't load your organization. Reload the page.").then((result) => {
+    settleAction(() => getOrganizationAccessAction(), "We couldn't load your organization. Try again.").then((result) => {
       if (!mounted) return;
       if (result.success && result.data) {
         setAccess(result.data);
         setError(null);
       } else {
-        setError(orgErrorMessage(result, "We couldn't load your organization. Reload the page."));
+        setError(orgErrorMessage(result, "We couldn't load your organization. Try again."));
       }
     });
     return () => {
@@ -29,6 +29,10 @@ export const useOrgAccess = () => {
     };
   }, [version]);
 
-  const reload = useCallback(() => setVersion((value) => value + 1), []);
+  // Clearing the error first puts the screen back to its loading state while the read runs.
+  const reload = useCallback(() => {
+    setError(null);
+    setVersion((value) => value + 1);
+  }, []);
   return { access, error, reload };
 };

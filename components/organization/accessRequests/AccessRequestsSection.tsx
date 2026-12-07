@@ -144,7 +144,7 @@ export default function AccessRequestsSection({ teams, onInvited }: Props) {
 
       <div className="mt-5">
         {loadError ? (
-          <InlineError>{loadError}</InlineError>
+          <InlineError onRetry={load}>{loadError}</InlineError>
         ) : !requests ? (
           <div className="flex items-center gap-2 text-sm text-slate-500"><Spinner /> Loading requests…</div>
         ) : pendingCount === 0 ? (

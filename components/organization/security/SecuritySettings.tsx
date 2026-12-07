@@ -16,6 +16,7 @@ import { securityErrorMessage } from "./securityMessages";
 import TwoFactorCard from "./TwoFactorCard";
 import AuditLogLink from "../audit/AuditLogLink";
 import { settleAction } from "@/lib/settleAction";
+import { RetryButton } from "../members/ui";
 
 type OrgAccess = { state: "loading" } | { state: "denied" } | { state: "error"; message: string } | { state: "ok"; settings: OrganizationSecurity };
 
@@ -73,14 +74,15 @@ const SecuritySettings = () => {
       {status === null && !statusError ? (
         <div className="h-40 animate-pulse rounded-md border border-[#e4e4e4] bg-white" />
       ) : (
-        <TwoFactorCard status={status} loadError={statusError} startSignal={startSignal} onChanged={refresh} />
+        <TwoFactorCard status={status} loadError={statusError} startSignal={startSignal} onChanged={refresh} onRetry={loadStatus} />
       )}
 
       {org.state === "loading" ? <div className="h-40 animate-pulse rounded-md border border-[#e4e4e4] bg-white" /> : null}
       {org.state === "error" ? (
-        <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {org.message}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <p className="min-w-0 break-words">{org.message}</p>
+          <RetryButton onRetry={loadOrg} />
+        </div>
       ) : null}
       {org.state === "ok" ? (
         <>

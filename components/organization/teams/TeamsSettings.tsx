@@ -18,7 +18,7 @@ import { settleAction } from "@/lib/settleAction";
 type DialogState = { kind: "create" } | { kind: "rename"; team: Team } | { kind: "archive"; team: Team } | null;
 
 export default function TeamsSettings() {
-  const { access, error: accessError } = useOrgAccess();
+  const { access, error: accessError, reload: reloadAccess } = useOrgAccess();
   const [teams, setTeams] = useState<Team[] | null>(null);
   const [members, setMembers] = useState<OrgMember[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export default function TeamsSettings() {
   const header = <TopHeader />;
 
   if (accessError) {
-    return <div className="space-y-6 px-6 pb-8">{header}<InlineError>{accessError}</InlineError></div>;
+    return <div className="space-y-6 px-6 pb-8">{header}<InlineError onRetry={reloadAccess}>{accessError}</InlineError></div>;
   }
 
   const teamCard = (team: Team) => {
@@ -110,7 +110,7 @@ export default function TeamsSettings() {
 
         <div className="mt-6">
           {loadError ? (
-            <InlineError>{loadError}</InlineError>
+            <InlineError onRetry={loadTeams}>{loadError}</InlineError>
           ) : !access || teams === null ? (
             <TableSkeleton rows={3} />
           ) : active.length === 0 ? (
