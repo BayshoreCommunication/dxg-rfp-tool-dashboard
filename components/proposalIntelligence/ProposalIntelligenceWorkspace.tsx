@@ -537,7 +537,7 @@ export default function ProposalIntelligenceWorkspace({ proposalId, proposalTitl
         }).format(amount);
   const tabHref = (nextTab: IntelligenceTab, runId = workspace.run.runId) => `/proposals/${proposalId}/intelligence/comparisons/${runId}/${nextTab}`;
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1500px]">
         <Link href={`/proposals/${proposalId}/intelligence`} className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-500 hover:text-[#218ccb]">
           <ArrowLeft size={14} />
@@ -648,6 +648,6 @@ export default function ProposalIntelligenceWorkspace({ proposalId, proposalTitl
         </section>
         {selection && <EvidenceDrawer selection={selection} onClose={() => setSelection(undefined)} />}
       </div>
-    </main>
+    </div>
   );
 }

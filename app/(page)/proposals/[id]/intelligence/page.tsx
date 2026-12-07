@@ -23,7 +23,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 export const maxDuration = 60;
-export const metadata: Metadata = { title: "Proposal Intelligence | RFPilot" };
+export const metadata: Metadata = { title: "Proposal Intelligence" };
 
 const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 const hasComparableEvidence = (response: VendorResponseItem) =>
@@ -110,7 +110,7 @@ export default async function ProposalIntelligencePage({ params }: { params: Pro
   const intelligencePath = `/proposals/${id}/intelligence`;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <Link href="/proposals" className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-500 hover:text-[#218ccb]"><ArrowLeft size={14} />Back to proposals</Link>
         <header className="mt-4 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -157,6 +157,6 @@ export default async function ProposalIntelligencePage({ params }: { params: Pro
           />
         </section>
       </div>
-    </main>
+    </div>
   );
 }

@@ -4,6 +4,9 @@ import { ORGANIZATION_BLOCKED_CODE, ORGANIZATION_BLOCKED_SIGN_OUT_PATH } from "@
 import { isSafeProposalId } from "@/lib/aiAssistant/handoff";
 import { notFound, redirect } from "next/navigation";
 import ProposalLoadRecovery from '@/components/proposals/ProposalLoadRecovery';
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Proposal assistant" };
 
 // Live-AI calls (conversation replies, requirement extraction, draft
 // generation) routinely run 10-30s. Vercel's default function timeout is

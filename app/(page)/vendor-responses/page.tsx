@@ -1,6 +1,9 @@
 import { getVendorResponseProposalsAction } from "@/app/actions/vendorResponse";
 import { planLockedRefusal, planLockedScreen } from "@/components/entitlements/planGate";
 import VendorResponseProposalList from "@/components/vendor/VendorResponseProposalList";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Vendor responses" };
 
 const positivePage = (value?: string) => {
   const parsed = Number.parseInt(value || "1", 10);

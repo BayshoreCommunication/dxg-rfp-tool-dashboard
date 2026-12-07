@@ -115,7 +115,7 @@ const ForgotPasswordPage = () => {
   const renderStep1 = () => (
     <form onSubmit={handleSendOtp}>
       <div className="mb-6 group">
-        <label className="mb-2 block text-[13px] font-bold text-gray-700">
+        <label htmlFor="forgot-password-email" className="mb-2 block text-[13px] font-bold text-gray-700">
           Email Address
         </label>
         <p className="mb-4 text-xs text-gray-500">
@@ -126,7 +126,9 @@ const ForgotPasswordPage = () => {
             <Mail className="h-5 w-5" strokeWidth={2} />
           </div>
           <input
+            id="forgot-password-email"
             type="email"
+            autoComplete="email"
             placeholder="name@company.com"
             className="w-full bg-transparent py-4 pr-4 text-[15px] font-semibold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-400"
             value={email}
@@ -160,7 +162,7 @@ const ForgotPasswordPage = () => {
         Back to Email
       </button>
       <div className="mb-6 group">
-        <label className="mb-2 block text-[13px] font-bold text-gray-700">
+        <label htmlFor="forgot-password-code" className="mb-2 block text-[13px] font-bold text-gray-700">
           Verification Code
         </label>
         <p className="mb-4 text-xs text-gray-500">
@@ -171,7 +173,10 @@ const ForgotPasswordPage = () => {
             <KeyRound className="h-5 w-5" strokeWidth={2} />
           </div>
           <input
+            id="forgot-password-code"
             type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
             placeholder="123456"
             className="w-full bg-transparent py-4 pr-4 text-[15px] font-semibold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-400 tracking-widest"
             value={otp}
@@ -208,7 +213,7 @@ const ForgotPasswordPage = () => {
   const renderStep3 = () => (
     <form onSubmit={handleResetPassword}>
       <div className="mb-6 group">
-        <label className="mb-2 block text-[13px] font-bold text-gray-700">
+        <label htmlFor="forgot-password-new" className="mb-2 block text-[13px] font-bold text-gray-700">
           New Password
         </label>
         <p className="mb-4 text-xs text-gray-500">
@@ -219,7 +224,9 @@ const ForgotPasswordPage = () => {
             <KeyRound className="h-5 w-5" strokeWidth={2} />
           </div>
           <input
+            id="forgot-password-new"
             type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
             placeholder="••••••••••"
             className="w-full bg-transparent py-4 pr-4 text-[15px] font-semibold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-400"
             value={newPassword}
@@ -271,9 +278,9 @@ const ForgotPasswordPage = () => {
         </div>
 
         {/* Header Section */}
-        <h2 className="mb-3 text-center text-[32px] font-extrabold tracking-tight text-gray-900 leading-none">
+        <h1 className="mb-3 text-center text-[32px] font-extrabold tracking-tight text-gray-900 leading-none">
           {step === 1 ? "Forgot Password" : step === 2 ? "Verify Email" : "Reset Password"}
-        </h2>
+        </h1>
         <p className="mb-10 text-center text-[14px] font-medium text-gray-400">
           {step === 1 
             ? "Recover access to your account" 
@@ -284,7 +291,7 @@ const ForgotPasswordPage = () => {
 
         {/* Messages */}
         {error && (
-          <div className="mb-6 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-600 border border-red-100/50">
+          <div role="alert" className="mb-6 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-600 border border-red-100/50">
             {error}
           </div>
         )}

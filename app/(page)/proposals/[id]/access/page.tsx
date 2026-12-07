@@ -9,7 +9,7 @@ import { notFound, redirect } from "next/navigation";
 import { isKnownViewer } from "@/components/dashboard/rfpDashboardModel";
 import { getMemberIdentity } from "@/lib/server/memberIdentity";
 
-export const metadata: Metadata = { title: "Proposal access | RFPilot" };
+export const metadata: Metadata = { title: "Proposal access" };
 
 // Owner, team and sharing for one RFP (ORG-202, ORG-207, ORG-210).
 export default async function RfpAccessPage({ params }: { params: Promise<{ id: string }> }) {
@@ -28,7 +28,7 @@ export default async function RfpAccessPage({ params }: { params: Promise<{ id: 
   const canOpenEditor = !isKnownViewer((await getMemberIdentity()).roles);
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
         <Link href="/proposals" className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-500 hover:text-[#218ccb]">
           <ArrowLeft size={14} aria-hidden="true" />Back to proposals
@@ -54,6 +54,6 @@ export default async function RfpAccessPage({ params }: { params: Promise<{ id: 
           <RfpAccessPanel proposalId={id} initial={snapshot} />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

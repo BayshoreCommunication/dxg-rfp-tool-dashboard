@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft, Lock } from "lucide-react";
-import Link from "next/link";
+import { Lock } from "lucide-react";
+import TopHeader from "@/components/settings/TopHeaser";
 import { useCallback, useEffect, useState } from "react";
 import {
   getOrganizationSecurityAction,
@@ -15,6 +15,7 @@ import SingleSignOnSection from "./SingleSignOnCard";
 import { securityErrorMessage } from "./securityMessages";
 import TwoFactorCard from "./TwoFactorCard";
 import AuditLogLink from "../audit/AuditLogLink";
+import { settleAction } from "@/lib/settleAction";
 
 type OrgAccess = { state: "loading" } | { state: "denied" } | { state: "error"; message: string } | { state: "ok"; settings: OrganizationSecurity };
 
@@ -25,7 +26,7 @@ const SecuritySettings = () => {
   const [startSignal, setStartSignal] = useState(0);
 
   const loadStatus = useCallback(async () => {
-    const res = await getTwoFactorStatusAction();
+    const res = await settleAction(() => getTwoFactorStatusAction(), "Two-factor status couldn't be loaded.");
     if (res.success && res.data) {
       setStatus(res.data);
       setStatusError(null);
@@ -35,7 +36,7 @@ const SecuritySettings = () => {
   }, []);
 
   const loadOrg = useCallback(async () => {
-    const res = await getOrganizationSecurityAction();
+    const res = await settleAction(() => getOrganizationSecurityAction(), "Security settings couldn't be loaded.");
     if (res.success && res.data) setOrg({ state: "ok", settings: res.data });
     // organization:manage refuses everyone but Owners and Admins.
     else if (res.status === 403 || res.status === 401) setOrg({ state: "denied" });
@@ -55,14 +56,14 @@ const SecuritySettings = () => {
 
   return (
     <div className="space-y-6 px-6 pb-10">
+      {/* The shared header gives the full page the same Settings tabs as the
+          other sections; inside the dialog it renders nothing. */}
+      <TopHeader />
       <div>
-        <Link href="/settings" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-[#218ccb]">
-          <ArrowLeft size={12} /> Settings
-        </Link>
-        <h1 className="mt-2 flex items-center gap-2 text-[30px] font-black leading-none tracking-tight text-slate-900">
-          <Lock size={24} className="text-[#218ccb]" />
+        <h2 className="flex items-center gap-2 text-xl font-semibold leading-none text-[#222628] md:text-[26px]">
+          <Lock size={22} className="text-[#218ccb]" aria-hidden="true" />
           Security
-        </h1>
+        </h2>
         <p className="mt-2 text-[13px] font-medium text-slate-400">
           Two-factor sign-in for your account
           {org.state === "ok" ? ", your organization's security rules, verified domains and single sign-on" : ""}.

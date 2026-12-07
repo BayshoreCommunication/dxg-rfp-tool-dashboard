@@ -7,6 +7,9 @@ import { getTemplateAccessAction } from "@/app/actions/proposalTemplates";
 import StartFromTemplate from "@/components/organization/templates/StartFromTemplate";
 import { isKnownViewer } from "@/components/dashboard/rfpDashboardModel";
 import { getMemberIdentity } from "@/lib/server/memberIdentity";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "New proposal" };
 
 // Live-AI calls (conversation replies, requirement extraction, draft
 // generation) routinely run 10-30s. Vercel's default function timeout is
