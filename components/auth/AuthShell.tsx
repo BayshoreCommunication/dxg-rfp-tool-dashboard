@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
+import { AuthCarousel } from "./AuthCarousel";
 import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 /* The split card used by the (auth) pages: brand panel on the left, form on
@@ -78,6 +79,92 @@ export const AuthShell = ({
   </div>
 );
 
+
+/* The full-window split used by sign-in and sign-up: the form on one half, the
+   product slideshow on the other (light sky blue), lg and up. Below lg there is
+   one column: the form alone, under the logo.
+
+   "sign-in": a slim top bar across the window (logo, `headerAction`), then the
+   form on the left on a light grey panel and the slideshow on the right, both
+   inside a rounded frame. "sign-up": the slideshow on the left, full height,
+   with the logo above it; the form on the right on white, with `headerAction`
+   at its top right. */
+const Wordmark = ({ size = "md" }: { size?: "md" | "lg" }) => (
+  <span className="flex items-center gap-2.5 text-navy">
+    <Image
+      src="/assets/logo/rfpilot-primary-logo.png"
+      alt=""
+      width={size === "lg" ? 34 : 30}
+      height={size === "lg" ? 34 : 30}
+      className={size === "lg" ? "h-[34px] w-[34px]" : "h-[30px] w-[30px]"}
+      priority
+    />
+    <span className={`${size === "lg" ? "text-2xl" : "text-xl"} font-semibold tracking-tight`}>RFPilot</span>
+  </span>
+);
+
+export const AuthSplitShell = ({
+  variant,
+  headerAction,
+  children,
+}: {
+  variant: "sign-in" | "sign-up";
+  headerAction?: ReactNode;
+  children: ReactNode;
+}) => {
+  const form = <div className="mx-auto w-full max-w-[368px]">{children}</div>;
+
+  if (variant === "sign-in") {
+    return (
+      <div className="flex min-h-screen flex-col bg-white text-navy">
+        <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-6">
+          <Link href="/sign-in" aria-label="RFPilot">
+            <Wordmark />
+          </Link>
+          {headerAction ? <div className="text-sm text-gray">{headerAction}</div> : null}
+        </header>
+        <main className="flex flex-1 px-4 pb-4 sm:px-6 sm:pb-6">
+          <div className="flex flex-1 overflow-hidden rounded-2xl">
+            <section className="flex min-w-0 flex-1 items-center justify-center bg-[#f4f7fa] px-6 py-12 lg:w-1/2">
+              {form}
+            </section>
+            <section className="hidden min-w-0 items-center justify-center bg-brand-muted py-12 lg:flex lg:w-1/2">
+              <AuthCarousel />
+            </section>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen bg-white text-navy">
+      <section className="hidden min-w-0 flex-col bg-brand-muted pb-8 pt-5 lg:flex lg:w-1/2">
+        <Link href="/sign-in" aria-label="RFPilot" className="flex h-11 items-center self-start px-7">
+          <Wordmark />
+        </Link>
+        <div className="flex flex-1 items-center">
+          <AuthCarousel />
+        </div>
+        <p className="text-center text-sm text-gray">Built for AV production and event teams</p>
+      </section>
+      <section className="flex min-w-0 flex-1 flex-col px-6 pb-10 pt-5 lg:w-1/2">
+        {headerAction ? (
+          <div className="flex min-h-11 flex-wrap items-center justify-end gap-3 text-sm text-gray">{headerAction}</div>
+        ) : null}
+        <div className="flex flex-1 items-center justify-center py-8">{form}</div>
+      </section>
+    </div>
+  );
+};
+
+/* The logo and name over a centred sign-up heading. */
+export const AuthBrandMark = () => (
+  <div className="mb-[18px] flex justify-center">
+    <Wordmark size="lg" />
+  </div>
+);
+
 /* `compact`, on the heading, the error and the field, tightens the spacing on a laptop or
    desktop screen (lg and up) for a form that has to fit the window. Text sizes for labels and
    fields do not change, and nothing changes below lg. */
@@ -85,22 +172,30 @@ export const AuthHeading = ({
   title,
   subtitle,
   compact = false,
+  align = "start",
 }: {
   title: string;
   subtitle?: ReactNode;
   compact?: boolean;
-}) => (
-  <>
-    <h1 className={`mb-3 text-center text-[32px] font-extrabold leading-none tracking-tight text-gray-900 lg:text-left ${compact ? "lg:mb-2 lg:text-[28px]" : ""}`}>
-      {title}
-    </h1>
-    {subtitle ? (
-      <p className={`mb-10 text-center text-[14px] font-medium text-gray-400 lg:text-left ${compact ? "lg:mb-5" : ""}`}>
-        {subtitle}
-      </p>
-    ) : null}
-  </>
-);
+  // "center": the sign-up form, under the logo.
+  align?: "start" | "center";
+}) => {
+  const alignment = align === "center" ? "text-center" : "text-center lg:text-left";
+  return (
+    <>
+      <h1 className={`mb-2 text-[28px] font-medium leading-tight tracking-tight text-navy ${alignment} ${compact ? "lg:text-[26px]" : ""}`}>
+        {title}
+      </h1>
+      {subtitle ? (
+        <p className={`mb-8 text-[15px] leading-normal text-gray ${alignment} ${compact ? "lg:mb-5" : ""}`}>
+          {subtitle}
+        </p>
+      ) : (
+        <div className={compact ? "mb-5" : "mb-8"} />
+      )}
+    </>
+  );
+};
 
 /* `revealKey` is for a form that scrolls inside its card (the setup wizard): the alert sits at
    the top of the scrolling box, so a submit that fails while the form is scrolled down would
@@ -118,7 +213,7 @@ export const AuthError = ({ message, compact = false, revealKey }: { message: st
     <div
       ref={alert}
       role="alert"
-      className={`mb-6 rounded-xl border border-red-100/50 bg-red-50 p-4 text-center text-sm font-medium text-red-600 ${compact ? "lg:mb-4 lg:p-3" : ""}`}
+      className={`mb-6 rounded-lg border border-red-100/50 bg-red-50 p-4 text-center text-sm font-medium text-red-600 ${compact ? "lg:mb-4 lg:p-3" : ""}`}
     >
       {message}
     </div>
@@ -134,23 +229,25 @@ export const AuthField = ({
   ...input
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
-  icon: ReactNode;
+  icon?: ReactNode;
   trailing?: ReactNode;
   id: string;
   compact?: boolean;
 }) => (
   <div className="group">
-    <label htmlFor={id} className={`mb-2 block text-[13px] font-bold text-gray-700 ${compact ? "lg:mb-1.5" : ""}`}>
+    <label htmlFor={id} className={`mb-2 block text-sm font-medium text-navy-light ${compact ? "lg:mb-1.5" : ""}`}>
       {label}
     </label>
-    <div className="relative flex items-center overflow-hidden rounded-2xl border border-gray-200 bg-gray-50/50 transition-all duration-300 focus-within:border-primary focus-within:bg-white focus-within:ring-4 focus-within:ring-primary/10 hover:border-gray-300 has-[:disabled]:opacity-80">
-      <div className="pl-4 pr-3 text-gray-400 transition-colors group-focus-within:text-primary">
-        {icon}
-      </div>
+    <div className="relative flex items-center overflow-hidden rounded-lg border border-[#dfe1e3] bg-white transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20 hover:border-gray-300 has-[:disabled]:opacity-80">
+      {icon ? (
+        <div className="pl-3.5 pr-1 text-gray-400 transition-colors group-focus-within:text-primary">
+          {icon}
+        </div>
+      ) : null}
       <input
         id={id}
         {...input}
-        className={`w-full bg-transparent py-4 pr-4 text-[15px] font-semibold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-400 disabled:cursor-not-allowed ${compact ? "min-w-0 lg:py-3" : ""}`}
+        className={`h-11 w-full bg-transparent px-3.5 text-[15px] text-navy outline-none placeholder:text-gray-muted disabled:cursor-not-allowed ${compact ? "min-w-0" : ""}`}
       />
       {trailing}
     </div>
@@ -164,23 +261,14 @@ export const AuthPrimaryButton = ({
 }: ButtonHTMLAttributes<HTMLButtonElement>) => (
   <button
     {...button}
-    className={`group relative flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-2xl py-4 text-[15px] font-bold text-white shadow-[0_4px_20px_rgba(34,38,40,0.4)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(34,38,40,0.55)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 ${className}`}
-    style={{ background: "#222628" }}
+    className={`flex h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-brand-dark text-[15px] font-medium text-white transition-colors hover:bg-brand-dark/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-70 ${className}`}
   >
-    <span>{children}</span>
-    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-    <span className="pointer-events-none absolute inset-0 -translate-x-full skew-x-[-20deg] bg-white/20 transition-transform duration-700 group-hover:translate-x-full" />
+    {children}
   </button>
 );
 
 export const AuthDivider = () => (
-  <div className="mb-6 flex items-center gap-4">
-    <div className="h-px flex-1 bg-gray-200" />
-    <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-      or
-    </span>
-    <div className="h-px flex-1 bg-gray-200" />
-  </div>
+  <p className="my-4 text-center text-[13px] uppercase tracking-[0.06em] text-gray">or</p>
 );
 
 export const GoogleButton = ({
@@ -198,9 +286,9 @@ export const GoogleButton = ({
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className={`${spacing} flex w-full cursor-pointer items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white py-4 text-[15px] font-bold text-gray-700 transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] active:translate-y-0 disabled:opacity-70`}
+    className={`${spacing} flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#dfe1e3] bg-white text-[15px] font-medium text-navy transition-colors hover:bg-gray-panel disabled:opacity-70`}
   >
-    <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.63h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.8Z"
@@ -223,10 +311,10 @@ export const GoogleButton = ({
 );
 
 const providerButtonClass =
-  "mb-4 flex w-full cursor-pointer items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white py-4 text-[15px] font-bold text-gray-700 transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] active:translate-y-0 aria-disabled:pointer-events-none aria-disabled:opacity-70";
+  "mb-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#dfe1e3] bg-white text-[15px] font-medium text-navy transition-colors hover:bg-gray-panel aria-disabled:pointer-events-none aria-disabled:opacity-70";
 
 const MicrosoftLogo = () => (
-  <svg className="h-5 w-5" viewBox="0 0 21 21" aria-hidden="true">
+  <svg className="h-[18px] w-[18px]" viewBox="0 0 21 21" aria-hidden="true">
     <rect x="1" y="1" width="9" height="9" fill="#F25022" />
     <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
     <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />

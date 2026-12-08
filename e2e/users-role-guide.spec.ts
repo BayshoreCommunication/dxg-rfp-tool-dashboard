@@ -34,9 +34,9 @@ const isMobile = (testInfo: TestInfo) => testInfo.project.name.startsWith("mobil
 const signInAs = async (page: Page, role: Role) => {
   await page.goto("/sign-in");
   await page.getByPlaceholder("name@company.com").fill(`${role}-e2e@example.com`);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
   await page.locator('input[type="password"]').fill("role-e2e-password");
-  await page.getByRole("button", { name: "Sign In to Dashboard" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 60_000 });
 };
 
@@ -209,9 +209,9 @@ test.describe("new organization setup", () => {
   test("the invite step lists Admin, Team Manager, Planner and Viewer, and invites a Team Manager", async ({ page, request }, testInfo) => {
     await page.goto("/sign-in");
     await page.getByPlaceholder("name@company.com").fill("owner-e2e@example.com");
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("button", { name: "Continue with email" }).click();
     await page.locator('input[type="password"]').fill("role-e2e-password");
-    await page.getByRole("button", { name: "Sign In to Dashboard" }).click();
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
     // An organization still in onboarding is sent to the wizard, at the step it had reached.
     await expect(page).toHaveURL(/\/welcome$/, { timeout: 120_000 });
     await expect(page.getByRole("heading", { name: "Invite your team" })).toBeVisible();

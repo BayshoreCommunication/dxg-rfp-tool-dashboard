@@ -9,9 +9,9 @@ const expect = baseExpect.configure({ timeout: 45_000 });
 const signInAs = async (page: Page, role: "owner" | "viewer") => {
   await page.goto("/sign-in");
   await page.getByPlaceholder("name@company.com").fill(`${role}-e2e@example.com`);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
   await page.locator('input[type="password"]').fill("role-e2e-password");
-  await page.getByRole("button", { name: "Sign In to Dashboard" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 60_000 });
 };
 

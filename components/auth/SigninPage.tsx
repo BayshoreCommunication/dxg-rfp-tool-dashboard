@@ -5,7 +5,7 @@ import type { PendingTwoFactorView } from "@/lib/auth/twoFactor";
 import { normalizeSsoEmail, ssoErrorMessage, ssoStartPath } from "@/lib/auth/sso";
 import { DEFAULT_SIGNED_IN_PATH, SESSION_EXPIRED_MESSAGE } from "@/lib/auth/callbackUrl";
 import { linkedProviderNames, type LinkedProvider } from "@/lib/auth/linkedProvider";
-import { Building2, Check, Eye, EyeOff, KeyRound, Mail, Quote, ShieldCheck } from "lucide-react";
+import { Building2, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -15,51 +15,17 @@ import {
   AuthField,
   AuthHeading,
   AuthPrimaryButton,
-  AuthShell,
+  AuthSplitShell,
   GoogleButton,
   MicrosoftButton,
 } from "./AuthShell";
 import CompanySignInForm from "./CompanySignInForm";
 import TwoFactorStep from "./TwoFactorStep";
 
-const SigninAside = () => (
-  <>
-    <h2 className="text-[32px] font-extrabold leading-tight tracking-tight">
-      Pick up right where you left off.
-    </h2>
-
-    {/* TODO: replace with a real customer quote and attribution */}
-    <figure className="rounded-2xl bg-white/10 p-6 backdrop-blur-sm">
-      <Quote className="mb-3 h-5 w-5 text-white/60" />
-      <blockquote className="text-[15px] font-medium leading-relaxed text-white/90">
-        RFPilot cut our proposal turnaround from days to hours — and clients
-        notice the difference.
-      </blockquote>
-      <figcaption className="mt-3 text-[13px] font-semibold text-white/60">
-        Event Operations Lead
-      </figcaption>
-    </figure>
-
-    <div className="flex items-start gap-3 rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20">
-        <ShieldCheck className="h-4 w-4" />
-      </div>
-      <div>
-        <p className="text-[13px] font-bold uppercase tracking-wide text-white/70">
-          Your way in
-        </p>
-        <p className="text-[14px] font-medium text-white/90">
-          Email and password, Google, Microsoft or your company&apos;s single sign-on.
-        </p>
-      </div>
-    </div>
-  </>
-);
-
 type Navigate = (path: string) => void;
 const replaceLocation: Navigate = (path) => window.location.replace(path);
 
-/* Email first: "Continue" asks the backend whether the email's domain uses
+/* Email first: "Continue with email" asks the backend whether the email's domain uses
    company SSO, then shows company sign-in or the password form. One email
    field for both. An account made by Google or Microsoft sign-in that never
    chose a password gets "social": its provider buttons instead of a password
@@ -79,7 +45,7 @@ const LinkedProviderButtons = ({
 }) => {
   const offered = providers.length ? providers : (["google", "microsoft"] as LinkedProvider[]);
   return (
-    <div className="mb-6 space-y-4">
+    <div className="mb-6 space-y-3">
       {offered.includes("google") ? (
         <GoogleButton onClick={onGoogle} disabled={disabled} spacing="" />
       ) : null}
@@ -202,29 +168,29 @@ const SigninPage = ({
 
   if (twoFactor) {
     return (
-      <AuthShell aside={<SigninAside />}>
+      <AuthSplitShell variant="sign-in">
         <TwoFactorStep
           pending={twoFactor}
           onCancel={leaveTwoFactor}
           onSignedIn={goToDashboard}
           accountLabel={email || undefined}
         />
-      </AuthShell>
+      </AuthSplitShell>
     );
   }
 
   return (
-    <AuthShell aside={<SigninAside />}>
+    <AuthSplitShell variant="sign-in">
       <AuthHeading
-        title="Welcome Back"
-        subtitle="Enter your details to access your account"
+        title="Log in"
+        subtitle="Plan events, send proposals and compare vendor responses."
       />
 
       <AuthError message={error} />
       {sessionExpired && !error ? (
         <div
           role="status"
-          className="mb-6 rounded-xl border border-amber-100 bg-amber-50 p-4 text-center text-sm font-medium text-amber-700"
+          className="mb-6 rounded-lg border border-amber-100 bg-amber-50 p-4 text-center text-sm font-medium text-amber-700"
         >
           {SESSION_EXPIRED_MESSAGE}
         </div>
@@ -237,23 +203,18 @@ const SigninPage = ({
           <GoogleButton
             onClick={() => signIn("google", { callbackUrl })}
             disabled={loading}
-            spacing="mb-4"
+            spacing="mb-3"
           />
           <MicrosoftButton href={ssoStartPath({ kind: "microsoft" })} />
-
-          <div className="mt-4">
-            <AuthDivider />
-          </div>
         </>
       ) : null}
 
       {stage === "email" ? (
         <form onSubmit={handleContinue} noValidate>
-          <div className="mb-6">
+          <div className="mb-4 mt-6">
             <AuthField
               id="sign-in-email"
-              label="Email Address"
-              icon={<Mail className="h-5 w-5" strokeWidth={2} />}
+              label="Email"
               type="email"
               autoComplete="email"
               placeholder="name@company.com"
@@ -262,15 +223,27 @@ const SigninPage = ({
               disabled={loading}
             />
           </div>
-          <AuthPrimaryButton type="submit" disabled={loading} className="mb-6">
-            {loading ? "Checking..." : "Continue"}
+          <AuthPrimaryButton type="submit" disabled={loading}>
+            {loading ? "Checking..." : "Continue with email"}
           </AuthPrimaryButton>
+          <div className="mt-[18px] text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setStage("company");
+              }}
+              className="cursor-pointer text-sm text-navy underline underline-offset-2 hover:text-brand-dark"
+            >
+              Log in with company SSO
+            </button>
+          </div>
         </form>
       ) : null}
 
       {stage === "social" ? (
         <>
-          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50/60 p-4">
+          <div className="mb-6 flex items-start gap-3 rounded-lg border border-gray-border bg-white p-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div className="min-w-0 text-[13.5px] font-medium leading-snug text-gray-600">
               <p>
@@ -314,13 +287,10 @@ const SigninPage = ({
                 the input's width. The read-only input stays for screen readers and for
                 password managers, which pair the saved password with this username. */}
             <div>
-              <label htmlFor="sign-in-email" className="mb-2 block text-[13px] font-bold text-gray-700">
-                Email Address
+              <label htmlFor="sign-in-email" className="mb-2 block text-sm font-medium text-navy-light">
+                Email
               </label>
-              <div className="flex items-center rounded-2xl border border-gray-200 bg-gray-50/50">
-                <div className="shrink-0 pl-4 pr-3 text-gray-400">
-                  <Mail className="h-5 w-5" strokeWidth={2} />
-                </div>
+              <div className="flex items-center rounded-lg border border-[#dfe1e3] bg-white pl-3.5">
                 <input
                   id="sign-in-email"
                   type="email"
@@ -332,7 +302,7 @@ const SigninPage = ({
                 <span
                   aria-hidden="true"
                   data-testid="sign-in-email-value"
-                  className="min-w-0 flex-1 py-4 text-[15px] font-semibold leading-snug text-gray-900 [overflow-wrap:anywhere]"
+                  className="min-w-0 flex-1 py-[11px] text-[15px] leading-snug text-navy [overflow-wrap:anywhere]"
                 >
                   {email}
                 </span>
@@ -348,7 +318,6 @@ const SigninPage = ({
             <AuthField
               id="sign-in-password"
               label="Password"
-              icon={<KeyRound className="h-5 w-5" strokeWidth={2} />}
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Your password"
@@ -374,7 +343,7 @@ const SigninPage = ({
           </div>
 
           {/* Options Row */}
-          <div className="mb-8 flex items-center justify-between px-2">
+          <div className="mb-6 flex items-center justify-between">
             <label className="group flex cursor-pointer items-center gap-2.5">
               <input
                 type="checkbox"
@@ -410,31 +379,35 @@ const SigninPage = ({
             </Link>
           </div>
 
-          <AuthPrimaryButton type="submit" disabled={loading} className="mb-6">
-            {loading ? "Signing in..." : "Sign In to Dashboard"}
+          <AuthPrimaryButton type="submit" disabled={loading}>
+            {loading ? "Logging in..." : "Log in"}
           </AuthPrimaryButton>
         </form>
       ) : null}
 
       {stage === "company" ? (
         <>
-          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50/60 p-4">
+          <div className="mb-6 flex items-start gap-3 rounded-lg border border-gray-border bg-white p-4">
             <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div className="min-w-0 text-[13.5px] font-medium leading-snug text-gray-600">
-              <p>
-                Your company signs in to RFPilot with single sign-on. Continue as{" "}
-                <span className="break-all font-bold text-gray-900">{email}</span>.
-              </p>
+              {email ? (
+                <p>
+                  Your company signs in to RFPilot with single sign-on. Continue as{" "}
+                  <span className="break-all font-bold text-gray-900">{email}</span>.
+                </p>
+              ) : (
+                <p>Enter your work email and we&apos;ll take you to your company&apos;s sign-in.</p>
+              )}
               <button
                 type="button"
                 onClick={changeEmail}
                 className="mt-1 font-bold text-primary hover:text-blue-500"
               >
-                Use a different email
+                {email ? "Use a different email" : "Other ways to log in"}
               </button>
             </div>
           </div>
-          <CompanySignInForm fixedEmail={email} submitLabel="Continue with company sign-in" />
+          <CompanySignInForm fixedEmail={email || undefined} submitLabel="Continue with company sign-in" />
           <p className="-mt-2 mb-6 text-center text-[13px] font-medium text-gray-400">
             Have an RFPilot password?{" "}
             <button
@@ -448,16 +421,14 @@ const SigninPage = ({
         </>
       ) : null}
 
-      <p className="text-center text-[13.5px] font-bold text-gray-400">
+      <div className="mb-[22px] mt-7 h-px bg-gray-border" />
+      <p className="text-center text-sm text-gray">
         Don&apos;t have an account?{" "}
-        <Link
-          href="/sign-up"
-          className="text-primary transition-colors hover:text-blue-500"
-        >
+        <Link href="/sign-up" className="font-medium text-navy underline underline-offset-2 hover:text-brand-dark">
           Sign up
         </Link>
       </p>
-    </AuthShell>
+    </AuthSplitShell>
   );
 };
 

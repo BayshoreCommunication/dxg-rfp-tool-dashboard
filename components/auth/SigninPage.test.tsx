@@ -34,8 +34,8 @@ beforeEach(() => jest.clearAllMocks())
 
 describe('SigninPage', () => {
   const continueWith = async (email: string) => {
-    fireEvent.change(screen.getByLabelText('Email Address'), { target: { value: email } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }))
   }
 
   it('asks for the email once, next to Google and Microsoft', () => {
@@ -46,7 +46,7 @@ describe('SigninPage', () => {
       '/api/sso/start?kind=microsoft',
     )
     expect(screen.getAllByRole('textbox')).toHaveLength(1)
-    expect(screen.getByLabelText('Email Address')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
     expect(screen.queryByRole('form', { name: /Sign in with your company/ })).not.toBeInTheDocument()
   })
@@ -58,7 +58,7 @@ describe('SigninPage', () => {
     await continueWith(' Pat@Acme.test ')
     expect(await screen.findByLabelText('Password')).toHaveAttribute('type', 'password')
     expect(mockDiscover).toHaveBeenCalledWith('pat@acme.test')
-    expect(screen.getByLabelText('Email Address')).toHaveValue('pat@acme.test')
+    expect(screen.getByLabelText('Email')).toHaveValue('pat@acme.test')
     expect(screen.getByRole('link', { name: /Forgot password/i })).toHaveAttribute('href', '/forgot-password')
     expect(screen.queryByRole('form', { name: /Sign in with your company/ })).not.toBeInTheDocument()
     // The email chose the password route, so the other providers step aside.
@@ -66,7 +66,7 @@ describe('SigninPage', () => {
     expect(screen.queryByRole('link', { name: /Continue with Microsoft/ })).not.toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-horse' } })
-    fireEvent.click(screen.getByRole('button', { name: /Sign In to Dashboard/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Log in$/ }))
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'))
     expect(mockSignIn).toHaveBeenCalledWith('pat@acme.test', 'correct-horse', false)
   })
@@ -84,7 +84,7 @@ describe('SigninPage', () => {
     fireEvent.click(screen.getByText('Remember me'))
     expect(remember).toBeChecked()
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-horse' } })
-    fireEvent.click(screen.getByRole('button', { name: /Sign In to Dashboard/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Log in$/ }))
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/proposals?tab=open'))
     expect(mockSignIn).toHaveBeenCalledWith('pat@acme.test', 'correct-horse', true)
   })
@@ -102,7 +102,7 @@ describe('SigninPage', () => {
     render(<SigninPage navigate={replace} />)
     await continueWith('pat@acme.test')
     await screen.findByLabelText('Password')
-    fireEvent.click(screen.getByRole('button', { name: /Sign In to Dashboard/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Log in$/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Please enter your password.')
     expect(screen.getByRole('alert')).not.toHaveTextContent(/email/i)
     expect(mockSignIn).not.toHaveBeenCalled()
@@ -114,7 +114,7 @@ describe('SigninPage', () => {
     render(<SigninPage navigate={replace} />)
     await continueWith('pat@acme.test')
     fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'nope' } })
-    fireEvent.click(screen.getByRole('button', { name: /Sign In to Dashboard/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Log in$/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/Incorrect password/)
     expect(replace).not.toHaveBeenCalled()
   })
@@ -141,13 +141,22 @@ describe('SigninPage', () => {
     expect(screen.queryByRole('form', { name: /Sign in with your company/ })).not.toBeInTheDocument()
   })
 
+  it('opens company sign-in from "Log in with company SSO" before any email is typed', () => {
+    render(<SigninPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Log in with company SSO' }))
+    expect(screen.getByRole('form', { name: /Sign in with your company/ })).toHaveAttribute('action', '/api/sso/start')
+    expect(mockDiscover).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Other ways to log in' }))
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
+  })
+
   it('goes back to the email step to change the email', async () => {
     mockDiscover.mockResolvedValue({ success: true, method: 'password' })
     render(<SigninPage />)
     await continueWith('pat@acme.test')
     fireEvent.click(await screen.findByRole('button', { name: 'Change' }))
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Email Address')).not.toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Email')).not.toHaveAttribute('readonly')
   })
 
   it('stops an unusable email before asking the server, and shows a rate limit', async () => {
@@ -174,7 +183,7 @@ describe('SigninPage', () => {
     expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/proposals' }, { login_hint: 'pat@gmail.test' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Use a different email' }))
-    expect(screen.getByLabelText('Email Address')).toHaveValue('pat@gmail.test')
+    expect(screen.getByLabelText('Email')).toHaveValue('pat@gmail.test')
     expect(screen.queryByText(/signs in with Google/)).not.toBeInTheDocument()
   })
 
@@ -215,7 +224,7 @@ describe('SigninPage', () => {
     render(<SigninPage />)
     await continueWith('pat@gmail.test')
     fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'guess' } })
-    fireEvent.click(screen.getByRole('button', { name: /Sign In to Dashboard/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Log in$/ }))
     expect(await screen.findByText(/set up for Google sign-in/)).toBeInTheDocument()
     expect(screen.queryByText(/incorrect/i)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeInTheDocument()
@@ -255,7 +264,7 @@ describe('SigninPage', () => {
 })
 
 describe('SignupPage', () => {
-  it('offers email sign-up, Google, Microsoft and a pointer to company sign-in', () => {
+  it('offers Google, Microsoft, email sign-up and a pointer to company sign-in, then the email form', () => {
     render(<SignupPage />)
     fireEvent.click(screen.getByRole('button', { name: /Sign up with Google/ }))
     expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/dashboard' })
@@ -264,8 +273,13 @@ describe('SignupPage', () => {
       '/api/sso/start?kind=microsoft',
     )
     expect(screen.getByRole('link', { name: /Sign in with your work email/ })).toHaveAttribute('href', '/sign-in')
+    expect(screen.queryByLabelText('Work email')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up with email' }))
     expect(screen.getByLabelText('Work email')).toBeInTheDocument()
     expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Other sign-up options' }))
+    expect(screen.getByRole('button', { name: /Sign up with Google/ })).toBeInTheDocument()
   })
 
   it('verifies the email with a code, then creates the account and signs in', async () => {
@@ -274,6 +288,7 @@ describe('SignupPage', () => {
     mockSignUp.mockResolvedValue({ success: true, message: 'created' })
     mockSignIn.mockResolvedValue({ success: true, message: 'ok' })
     render(<SignupPage navigate={replace} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up with email' }))
 
     fireEvent.change(screen.getByLabelText('Work email'), { target: { value: ' pat@acme.test ' } })
     fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }))
@@ -296,6 +311,7 @@ describe('SignupPage', () => {
 
   it('stops an unusable email before the server, telling malformed apart from empty', () => {
     render(<SignupPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up with email' }))
     fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }))
     expect(screen.getByRole('alert')).toHaveTextContent('Enter your work email address.')
     fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'pat' } })
@@ -307,6 +323,7 @@ describe('SignupPage', () => {
   it('shows the server refusal for a taken email', async () => {
     mockSendOtp.mockResolvedValue({ success: false, message: 'An account with this email already exists' })
     render(<SignupPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up with email' }))
     fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'pat@acme.test' } })
     fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/already exists/)
