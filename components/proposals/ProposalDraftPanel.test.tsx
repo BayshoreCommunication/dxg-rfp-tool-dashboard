@@ -98,6 +98,13 @@ beforeEach(() => {
 });
 
 describe("ProposalDraftPanel section review", () => {
+  test("does not show which AI provider or model wrote the draft", async () => {
+    render(<ProposalDraftPanel proposalId={proposalId} />);
+    expect(await screen.findByText("Accepted ✓")).toBeInTheDocument();
+    expect(screen.queryByText("AI processing details")).not.toBeInTheDocument();
+    expect(screen.queryByText(/gpt-4o-mini|openai/i)).not.toBeInTheDocument();
+  });
+
   test("renders decision badges from the stored draft", async () => {
     render(<ProposalDraftPanel proposalId={proposalId} />);
     expect(await screen.findByText("Accepted ✓")).toBeInTheDocument();

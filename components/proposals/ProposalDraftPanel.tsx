@@ -14,7 +14,6 @@ import {
 import { getDurableJob } from "@/app/actions/durableJobs";
 import { nextPollDelay } from "@/lib/asyncOperations";
 import { proposalFieldLabel } from "@/lib/proposals/proposalFieldLabel";
-import AiRunEvidence from "./AiRunEvidence";
 import ExportDownloadButton from "@/components/exports/ExportDownloadButton";
 
 type Overlay = {
@@ -374,7 +373,6 @@ export default function ProposalDraftPanel({
       )}
       {draft && (
         <div className="mt-5 space-y-4">
-          <AiRunEvidence run={draft.run} />
           {(() => {
             // The download is offered only where this environment serves it;
             // otherwise a click landed on a raw 503 JSON page.
