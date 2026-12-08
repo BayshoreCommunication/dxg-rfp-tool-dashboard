@@ -88,8 +88,11 @@ const statusLabel = (status: string) =>
   })[status] ?? status.replaceAll("_", " ");
 export default function ProposalContextPanel({
   proposalId,
+  onApplied,
 }: {
   proposalId: string;
+  /** Runs once the selected suggestions are saved to the proposal. */
+  onApplied?: () => void | Promise<void>;
 }) {
   const [fixture, setFixture] = useState<
       "synthetic-conference-simple" | "synthetic-conference-medium"
@@ -133,6 +136,11 @@ export default function ProposalContextPanel({
     },
     [proposalId],
   );
+  // Read through a ref so a new callback from the parent does not restart the job poll.
+  const onAppliedRef = useRef(onApplied);
+  useEffect(() => {
+    onAppliedRef.current = onApplied;
+  });
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -191,7 +199,12 @@ export default function ProposalContextPanel({
         // After a successful application the proposal version advanced, so
         // "Applied" badges refresh above and server components re-render here
         // without a full page reload.
-        if (jobPurpose === "apply") router.refresh();
+        if (jobPurpose === "apply") {
+          router.refresh();
+          // The edit form keeps its own copy of the proposal; reload it so it shows the
+          // applied values and its autosave cannot write the old ones back.
+          await onAppliedRef.current?.();
+        }
       }
       if (
         ["failed", "dead_letter", "cancelled"].includes(response.data.status)

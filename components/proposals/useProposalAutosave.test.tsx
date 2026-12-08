@@ -113,4 +113,33 @@ describe("useProposalAutosave", () => {
     act(() => { jest.advanceTimersByTime(10_000); });
     expect(save).not.toHaveBeenCalled();
   });
+
+  // BUG-07: after the server changes the proposal itself (applied AI suggestions), the form
+  // reloads; that reload is the new baseline, not an edit to write back.
+  test("rebase takes the next snapshot as saved, then saves later edits as usual", async () => {
+    const save = jest.fn().mockResolvedValue(true);
+    const { result, rerender } = setup(save);
+    // The form calls rebase() in the same update that loads the server's data.
+    act(() => { result.current.rebase(); rerender({ snapshot: "SERVER" }); });
+    act(() => { jest.advanceTimersByTime(60_000); });
+    await flushAsync();
+    expect(save).not.toHaveBeenCalled();
+    expect(result.current.hasUnsavedChanges()).toBe(false);
+
+    rerender({ snapshot: "EDIT" });
+    act(() => { jest.advanceTimersByTime(AUTOSAVE_DELAY_MS); });
+    await flushAsync();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith("EDIT");
+  });
+
+  test("rebase with unchanged data does not swallow the next edit", async () => {
+    const save = jest.fn().mockResolvedValue(true);
+    const { result, rerender } = setup(save);
+    act(() => { result.current.rebase(); rerender({ snapshot: "A" }); });
+    rerender({ snapshot: "B" });
+    act(() => { jest.advanceTimersByTime(AUTOSAVE_DELAY_MS); });
+    await flushAsync();
+    expect(save).toHaveBeenCalledWith("B");
+  });
 });

@@ -34,6 +34,9 @@ export function useProposalAutosave({ enabled, snapshot, save, paused = false, d
   const saveRef = useRef(save);
   const inFlightRef = useRef(false);
   const failuresRef = useRef(0);
+  // Set by rebase(): the next snapshot is what the server already holds, not an edit.
+  const rebasePendingRef = useRef(false);
+  const [rebaseCount, setRebaseCount] = useState(0);
 
   useEffect(() => {
     latestRef.current = snapshot;
@@ -74,14 +77,15 @@ export function useProposalAutosave({ enabled, snapshot, save, paused = false, d
   // Debounced write after a change.
   useEffect(() => {
     if (!enabled) return;
-    if (savedRef.current === null) {
+    if (savedRef.current === null || rebasePendingRef.current) {
       savedRef.current = snapshot;
+      rebasePendingRef.current = false;
       return;
     }
     if (snapshot === savedRef.current || paused) return;
     const timer = window.setTimeout(() => void flush(), delayMs);
     return () => window.clearTimeout(timer);
-  }, [enabled, snapshot, paused, delayMs, flush]);
+  }, [enabled, snapshot, paused, delayMs, flush, rebaseCount]);
 
   // Bounded automatic retry after a failure.
   useEffect(() => {
@@ -99,11 +103,21 @@ export function useProposalAutosave({ enabled, snapshot, save, paused = false, d
     setState("saved");
   }, []);
 
+  /**
+   * Call in the same update that replaces the form with fresh server data (after the server
+   * changed the proposal on its own, e.g. applied AI suggestions). The snapshot that render
+   * produces becomes the saved baseline, so autosave does not write it back.
+   */
+  const rebase = useCallback(() => {
+    rebasePendingRef.current = true;
+    setRebaseCount((count) => count + 1);
+  }, []);
+
   /** True when the current form differs from what the server last accepted. */
   const hasUnsavedChanges = useCallback(
     () => savedRef.current !== null && latestRef.current !== savedRef.current,
     [],
   );
 
-  return { state, retry: flush, markSaved, hasUnsavedChanges };
+  return { state, retry: flush, markSaved, rebase, hasUnsavedChanges };
 }
