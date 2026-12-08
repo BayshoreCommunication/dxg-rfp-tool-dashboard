@@ -32,6 +32,7 @@ const reachMatch = async () => {
   mockSendOtp.mockResolvedValue({ success: true, message: 'sent' })
   mockVerifyOtp.mockResolvedValue({ success: true, message: 'ok', organizationMatch: { name: 'Bayshore Communication' } })
   render(<SignupPage navigate={replace} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Sign up with email' }))
   fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'laiba@bayshore.test' } })
   fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }))
   fireEvent.change(await screen.findByLabelText('Verification code'), { target: { value: '123456' } })

@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 const signInAs = async (page: import("@playwright/test").Page, role: string) => {
   await page.goto("/sign-in");
   await page.getByPlaceholder("name@company.com").fill(`${role}-e2e@example.com`);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
   await page.locator('input[type="password"]').fill("role-e2e-password");
-  await page.getByRole("button", { name: "Sign In to Dashboard" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 45_000 });
   await expect(page.getByTestId("role-dashboard")).toBeVisible({ timeout: 45_000 });
 };

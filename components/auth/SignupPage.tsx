@@ -11,7 +11,7 @@ import {
 } from "@/app/actions/auth";
 import { PASSWORD_MIN_LENGTH, PasswordStrengthMeter } from "@/components/auth/passwordStrength";
 import { ssoStartPath } from "@/lib/auth/sso";
-import { ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, KeyRound, Mail, MailCheck, User, Users } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, MailCheck, Users } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -19,14 +19,15 @@ import {
   AuthDivider,
   AuthError,
   AuthField,
+  AuthBrandMark,
   AuthHeading,
   AuthPrimaryButton,
-  AuthShell,
+  AuthSplitShell,
   GoogleButton,
   MicrosoftButton,
 } from "./AuthShell";
 
-/* Sign-up (Path A): work email → 6-digit code by email → name and password.
+/* Sign-up (Path A): first a choice (Google, Microsoft or email), then work email → 6-digit code by email → name and password.
    Google and Microsoft sign-up skip the code: the provider has verified the
    email. Either way the new person is the Owner of a new organization and
    goes through onboarding (/welcome) before the dashboard. People whose
@@ -36,36 +37,18 @@ import {
    is asked first: request access (its Owners and Admins approve, and an
    invitation follows) or create a separate organization anyway. */
 
-type Step = "email" | "code" | "match" | "account" | "requested";
+type Step = "choose" | "email" | "code" | "match" | "account" | "requested";
 
 export type GoogleDomainMatch = { email: string; organizationName: string };
 type Match = { organizationName: string; via: "email" | "google" };
 
-const SignupAside = () => (
-  <>
-    <h2 className="text-[32px] font-extrabold leading-tight tracking-tight">
-      Start running better proposals today.
-    </h2>
-    <div className="space-y-5">
-      {[
-        "Plan proposals together with your team",
-        "Compare vendor responses side by side",
-        "Keep every decision in one place",
-      ].map((benefit) => (
-        <div key={benefit} className="flex items-center gap-3">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/20">
-            <CheckCircle2 className="h-4 w-4" />
-          </div>
-          <span className="text-[15px] font-medium text-white/90">{benefit}</span>
-        </div>
-      ))}
-    </div>
-  </>
-);
-
 const HEADINGS: Record<Step, { title: string; subtitle: string }> = {
+  choose: {
+    title: "Create your account",
+    subtitle: "Start with a brief, finish with a proposal.",
+  },
   email: {
-    title: "Create an account",
+    title: "Create your account",
     subtitle: "You'll be the Owner of your organization's RFPilot workspace.",
   },
   code: { title: "Verify your email", subtitle: "Enter the 6-digit code we sent you." },
@@ -109,7 +92,7 @@ const SignupPage = ({
   // Google sign-up stopped on a verified organization domain (from the server).
   googleMatch?: GoogleDomainMatch | null;
 }) => {
-  const [step, setStep] = useState<Step>(googleMatch ? "match" : "email");
+  const [step, setStep] = useState<Step>(googleMatch ? "match" : "choose");
   const [email, setEmail] = useState(googleMatch?.email ?? "");
   const [match, setMatch] = useState<Match | null>(
     googleMatch ? { organizationName: googleMatch.organizationName, via: "google" } : null,
@@ -285,64 +268,96 @@ const SignupPage = ({
   };
 
   return (
-    <AuthShell aside={<SignupAside />}>
-      <AuthHeading title={HEADINGS[step].title} subtitle={HEADINGS[step].subtitle} />
+    <AuthSplitShell
+      variant="sign-up"
+      headerAction={
+        <>
+          <span>Already have an account?</span>
+          <Link
+            href="/sign-in"
+            className="rounded-lg border border-[#dfe1e3] px-3.5 py-2 text-navy transition-colors hover:bg-gray-panel"
+          >
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <AuthBrandMark />
+      <AuthHeading title={HEADINGS[step].title} subtitle={HEADINGS[step].subtitle} align="center" />
 
       <AuthError message={error} />
       {notice ? (
         <div
           role="status"
-          className="mb-6 rounded-xl border border-green-100/50 bg-green-50 p-4 text-center text-sm font-medium text-green-700"
+          className="mb-6 rounded-lg border border-green-100/50 bg-green-50 p-4 text-center text-sm font-medium text-green-700"
         >
           {notice}
         </div>
       ) : null}
 
-      {step === "email" ? (
+      {step === "choose" ? (
         <>
-          <form onSubmit={sendCode} noValidate>
-            <div className="mb-6">
-              <AuthField
-                id="sign-up-email"
-                label="Work email"
-                icon={<Mail className="h-5 w-5" strokeWidth={2} />}
-                type="email"
-                autoComplete="email"
-                placeholder="name@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={loading}
-              />
-            </div>
-            <AuthPrimaryButton type="submit" disabled={loading} className="mb-6">
-              {loading ? "Sending code..." : "Continue with email"}
-            </AuthPrimaryButton>
-          </form>
-
-          <AuthDivider />
-
           <GoogleButton
             onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
             disabled={loading}
             label="Sign up with Google"
-            spacing="mb-4"
+            spacing="mb-3"
           />
           <MicrosoftButton
             href={ssoStartPath({ kind: "microsoft" })}
             disabled={loading}
             label="Sign up with Microsoft"
           />
-
-          <div className="mb-8 mt-4 flex items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50/60 p-4">
-            <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-            <p className="text-[13.5px] font-medium leading-snug text-gray-600">
-              Joining a company that already uses RFPilot with its own sign-in?{" "}
-              <Link href="/sign-in" className="font-bold text-primary hover:text-blue-500">
-                Sign in with your work email
-              </Link>
-            </p>
-          </div>
+          <AuthDivider />
+          <AuthPrimaryButton
+            type="button"
+            onClick={() => {
+              setError("");
+              setStep("email");
+            }}
+          >
+            Sign up with email
+          </AuthPrimaryButton>
+          <p className="mb-8 mt-6 text-center text-[13.5px] leading-snug text-gray">
+            Your company already uses RFPilot with its own sign-in?{" "}
+            <Link href="/sign-in" className="font-medium text-navy underline underline-offset-2 hover:text-brand-dark">
+              Sign in with your work email
+            </Link>
+          </p>
         </>
+      ) : null}
+
+      {step === "email" ? (
+        <form onSubmit={sendCode} noValidate>
+          <div className="mb-4">
+            <AuthField
+              id="sign-up-email"
+              label="Work email"
+              type="email"
+              autoComplete="email"
+              placeholder="name@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={loading}
+              autoFocus
+            />
+          </div>
+          <AuthPrimaryButton type="submit" disabled={loading}>
+            {loading ? "Sending code..." : "Continue with email"}
+          </AuthPrimaryButton>
+          <div className="mb-8 mt-3.5 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setStep("choose");
+              }}
+              className="cursor-pointer p-2 text-sm text-navy underline underline-offset-2 hover:text-brand-dark"
+            >
+              Other sign-up options
+            </button>
+          </div>
+        </form>
       ) : null}
 
       {step === "code" ? (
@@ -362,7 +377,6 @@ const SignupPage = ({
             <AuthField
               id="sign-up-code"
               label="Verification code"
-              icon={<KeyRound className="h-5 w-5" strokeWidth={2} />}
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
@@ -414,7 +428,6 @@ const SignupPage = ({
                 <AuthField
                   id="sign-up-request-name"
                   label="Full name"
-                  icon={<User className="h-5 w-5" strokeWidth={2} />}
                   autoComplete="name"
                   placeholder="Pat Morgan"
                   value={name}
@@ -472,7 +485,6 @@ const SignupPage = ({
             <AuthField
               id="sign-up-name"
               label="Full name"
-              icon={<User className="h-5 w-5" strokeWidth={2} />}
               autoComplete="name"
               placeholder="Pat Morgan"
               value={name}
@@ -483,7 +495,6 @@ const SignupPage = ({
               <AuthField
                 id="sign-up-password"
                 label="Password"
-                icon={<KeyRound className="h-5 w-5" strokeWidth={2} />}
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
                 placeholder="••••••••••"
@@ -522,13 +533,7 @@ const SignupPage = ({
         .
       </p>
 
-      <p className="mb-4 mt-8 text-center text-[14px] font-bold text-gray-900 lg:mb-0">
-        Already have an account?{" "}
-        <Link href="/sign-in" className="text-primary transition-colors hover:underline">
-          Log in
-        </Link>
-      </p>
-    </AuthShell>
+    </AuthSplitShell>
   );
 };
 

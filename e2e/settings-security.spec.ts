@@ -39,9 +39,9 @@ const signInAs = async (page: Page, role: Role) => {
   await page.goto("/sign-in");
   await page.getByPlaceholder("name@company.com").fill(`${role}-e2e@example.com`);
   // Email first: the password field appears once the address is known not to use company SSO.
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
   await page.locator('input[type="password"]').fill("role-e2e-password");
-  await page.getByRole("button", { name: "Sign In to Dashboard" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   // The first sign-in also compiles the sign-in action and the dashboard route.
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 180_000 });
   // Only what happens on the screens under test counts.
