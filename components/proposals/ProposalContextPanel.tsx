@@ -28,7 +28,6 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
-import AiRunEvidence from "./AiRunEvidence";
 import {
   formatMinorUnits,
   isMinorUnitPath,
@@ -921,7 +920,6 @@ export default function ProposalContextPanel({
                 </div>
               </div>
             )}
-            <AiRunEvidence run={result.run} />
           </div>
         )}
       </div>

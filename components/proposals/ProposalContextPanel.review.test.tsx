@@ -127,6 +127,9 @@ describe("ProposalContextPanel explicit field review", () => {
       screen.getByRole("heading", { name: "Event Name" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(currentPath)).not.toBeInTheDocument();
+    // Planners are not shown which AI provider or model produced the suggestions.
+    expect(screen.queryByText("AI processing details")).not.toBeInTheDocument();
+    expect(screen.queryByText(/approved-model|openai/i)).not.toBeInTheDocument();
     expect(
       screen.getByText(/Found in 1 selected source reference/),
     ).toBeInTheDocument();
