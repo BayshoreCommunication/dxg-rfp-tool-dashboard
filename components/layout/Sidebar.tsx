@@ -65,11 +65,16 @@ function AccountMenu({
   signingOut,
   onSignOut,
   placement,
+  entitlements = null,
+  canUpgrade = false,
 }: {
   currentUser?: SidebarUser;
   signingOut: boolean;
   onSignOut: () => void;
   placement: "desktop" | "mobile";
+  // Phones have no sidebar, so the plan card lives in this menu there.
+  entitlements?: Entitlements | null;
+  canUpgrade?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -125,9 +130,9 @@ function AccountMenu({
 
       {open && (
         <div
-          id={menuId}
-          role="menu"
-          aria-label="Account options"
+          // The pop-up: who is signed in and the plan, then the menu itself. The plan card sits
+          // outside role="menu", which may only hold menu items.
+          id={`${menuId}-panel`}
           className={cn(
             "absolute z-[70] w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-[0_20px_50px_-18px_rgba(15,23,42,0.28)]",
             placement === "desktop"
@@ -144,34 +149,48 @@ function AccountMenu({
             </p>
           </div>
 
-          <div className="border-t border-slate-100 p-1.5">
-            <Link
-              href="/settings"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          {entitlements && !entitlements.exempt && (
+            // Following Upgrade closes the menu, like the other links in it.
+            <div
+              className="border-t border-slate-100 p-2"
+              onClick={(event) => {
+                if ((event.target as Element).closest("a")) setOpen(false);
+              }}
             >
-              <Settings size={16} aria-hidden />
-              Settings
-            </Link>
-            <ThemeMenuItem className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
-          </div>
+              <SidebarPlanCard entitlements={entitlements} canUpgrade={canUpgrade} collapsed={false} />
+            </div>
+          )}
 
-          <div className="border-t border-slate-100 p-1.5">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={onSignOut}
-              disabled={signingOut}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-60"
-            >
-              {signingOut ? (
-                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <LogOut className="h-4 w-4" aria-hidden />
-              )}
-              {signingOut ? "Signing out" : "Sign out"}
-            </button>
+          <div id={menuId} role="menu" aria-label="Account options">
+            <div className="border-t border-slate-100 p-1.5">
+              <Link
+                href="/settings"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Settings size={16} aria-hidden />
+                Settings
+              </Link>
+              <ThemeMenuItem className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
+            </div>
+
+            <div className="border-t border-slate-100 p-1.5">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={onSignOut}
+                disabled={signingOut}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-60"
+              >
+                {signingOut ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+                ) : (
+                  <LogOut className="h-4 w-4" aria-hidden />
+                )}
+                {signingOut ? "Signing out" : "Sign out"}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -683,6 +702,8 @@ const Sidebar = ({
             signingOut={signingOut}
             onSignOut={() => void signOutHandler()}
             placement="mobile"
+            entitlements={entitlements}
+            canUpgrade={canUpgrade}
           />
         </div>
       </div>

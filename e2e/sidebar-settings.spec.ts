@@ -27,7 +27,7 @@ const STUB = `http://127.0.0.1:${process.env.ASSISTANT_E2E_BACKEND_PORT || 8011}
 
 test.beforeEach(async ({}, testInfo) => {
   test.setTimeout(180_000);
-  test.skip(testInfo.project.name.startsWith("mobile"), "desktop sidebar");
+  test.skip(testInfo.project.name.startsWith("mobile") && !testInfo.titlePath.includes("phone"), "desktop sidebar");
 });
 
 test("Settings opens as a dialog with a section list and closes back to the page", async ({ page }) => {
@@ -189,4 +189,31 @@ test("the sidebar groups Team and Settings under Workspace and shows the plan ca
   } finally {
     await request.post(`${STUB}/__e2e/plan`, { data: { plan: "full_access", created: 0 } });
   }
+});
+
+test.describe("phone", () => {
+  // The only block that runs on the mobile projects (the file-wide beforeEach lets it through).
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "phone account menu");
+  });
+
+  test("the mobile account menu shows the plan card", async ({ page, request }, testInfo) => {
+    await request.post(`${STUB}/__e2e/plan`, { data: { plan: "free_trial", created: 1 } });
+    try {
+      await signInAs(page, "owner");
+      await page.getByRole("button", { name: /mobile account menu for/ }).click();
+      const card = page.locator("#mobile-account-menu-panel").getByRole("region", { name: "Your plan" });
+      await expect(card).toContainText("1 of 2 proposals used");
+      await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/support");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      for (const theme of ["light", "dark"] as const) {
+        await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");
+        const axe = await new AxeBuilder({ page }).include("#mobile-account-menu-panel").withTags(["wcag2a", "wcag2aa"]).analyze();
+        expect(axe.violations.filter((v) => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
+        await page.screenshot({ path: testInfo.outputPath(`mobile-menu-${theme}.png`) });
+      }
+    } finally {
+      await request.post(`${STUB}/__e2e/plan`, { data: { plan: "full_access", created: 0 } });
+    }
+  });
 });
