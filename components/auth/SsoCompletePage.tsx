@@ -5,13 +5,7 @@ import { ssoErrorMessage } from "@/lib/auth/sso";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AuthError, AuthHeading, AuthShell } from "./AuthShell";
-
-const CompleteAside = () => (
-  <h2 className="text-[32px] font-extrabold leading-tight tracking-tight">
-    Almost there.
-  </h2>
-);
+import { AuthError, AuthHeading, AuthSplitShell, authPrimaryLinkClass } from "./AuthShell";
 
 type Navigate = (path: string) => void;
 const replaceLocation: Navigate = (path) => window.location.replace(path);
@@ -50,26 +44,22 @@ const SsoCompletePage = ({
   }, [handoff, errorCode, navigate]);
 
   return (
-    <AuthShell aside={<CompleteAside />}>
+    <AuthSplitShell variant="sign-in">
       {error ? (
         <>
           <AuthHeading title="We couldn't sign you in" />
           <AuthError message={error} />
-          <Link
-            href="/sign-in"
-            className="flex w-full items-center justify-center rounded-2xl py-4 text-[15px] font-bold text-white shadow-[0_4px_20px_rgba(34,38,40,0.4)] transition-all hover:-translate-y-0.5"
-            style={{ background: "#222628" }}
-          >
+          <Link href="/sign-in" className={authPrimaryLinkClass}>
             Back to sign in
           </Link>
         </>
       ) : (
         <div role="status" className="flex flex-col items-center gap-4 py-10 text-center">
           <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
-          <p className="text-[15px] font-bold text-gray-700">Signing you in...</p>
+          <p className="text-[15px] text-gray">Signing you in...</p>
         </div>
       )}
-    </AuthShell>
+    </AuthSplitShell>
   );
 };
 

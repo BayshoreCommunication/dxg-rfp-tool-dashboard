@@ -146,8 +146,8 @@ for (const viewport of DESKTOP_VIEWPORTS) {
     test.skip(isMobile(testInfo), "The desktop sizes are checked in the desktop project.");
     await page.setViewportSize(viewport);
     await openWizard(page);
-    // The whole card, both panels: the progress list is on every step.
-    const card = page.getByRole("list", { name: "Setup progress" }).locator("xpath=ancestor::div[contains(@class,'rounded-[2.5rem]')]");
+    // The whole frame, form and slideshow.
+    const card = page.getByRole("main");
     const shot = async (step: string) => {
       if (SCREENSHOT_AT.has(size)) await page.screenshot({ path: testInfo.outputPath(`onboarding-${step}-${size}.png`) });
     };
@@ -155,6 +155,7 @@ for (const viewport of DESKTOP_VIEWPORTS) {
     // Company.
     const proceed = page.getByRole("button", { name: "Continue", exact: true });
     await pageFits(page, proceed, "company");
+    await carouselFits(page, "company");
     // A refused submit adds its error above the fields: the page still does not scroll and the
     // button is still in view. (The form answers once the page has hydrated.)
     const refused = page.getByRole("alert").filter({ hasText: "Enter your company name." });
@@ -295,30 +296,36 @@ test("a refused submit brings the error into view when the form is scrolled insi
 });
 
 // Fit mode needs height as well as width (the `fit:` variant in globals.css): 520 px. Under that
-// the card could not hold the brand panel's text or a step's buttons, so the page scrolls instead.
+// the frame could not hold a step's buttons, so the page scrolls instead.
 const FIT_MIN_HEIGHT = 520;
 
-// The brand panel's three blocks (logo, text, copyright), top to bottom: the smallest gap between
-// two of them. Negative when they overlap.
-const brandPanelGap = (page: Page) =>
-  page.getByRole("heading", { name: "Let's set up your workspace." }).evaluate((heading) => {
-    const panel = heading.parentElement!.parentElement!;
-    const blocks = Array.from(panel.children)
-      .map((child) => child.getBoundingClientRect())
-      .filter((rect) => rect.height < panel.getBoundingClientRect().height);
-    let gap = Number.POSITIVE_INFINITY;
-    for (let i = 1; i < blocks.length; i += 1) gap = Math.min(gap, blocks[i].top - blocks[i - 1].bottom);
-    return { gap, cutOff: panel.scrollHeight - panel.clientHeight };
+// The slideshow needs about 700 px of height. In a window that tall or taller it is shown whole,
+// inside its panel; in a shorter one it is left out and the form has the frame to itself.
+const carousel = (page: Page) => page.locator('[aria-roledescription="carousel"]');
+
+const carouselFits = async (page: Page, step: string) => {
+  await expect(carousel(page)).toBeVisible();
+  const measured = await carousel(page).evaluate((node) => {
+    const panel = node.parentElement!;
+    const outer = panel.getBoundingClientRect();
+    const rect = node.getBoundingClientRect();
+    return {
+      inside: rect.top >= outer.top - 0.5 && rect.bottom <= outer.bottom + 0.5,
+      cutOff: panel.scrollHeight - panel.clientHeight,
+      height: rect.height,
+    };
   });
+  const { width, height } = page.viewportSize()!;
+  console.log(`[onboarding-fit] ${width}x${height} ${step}: slideshow ${measured.height.toFixed(0)} px high, cut off by ${measured.cutOff} px`);
+  expect(measured.inside, `${step}: the slideshow sits inside its panel`).toBe(true);
+  expect(measured.cutOff, `${step}: the slideshow is not cut off`).toBeLessThanOrEqual(0);
+};
 
 test(`the shortest window that fits (1280 × ${FIT_MIN_HEIGHT}) cuts nothing off`, async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), "The desktop sizes are checked in the desktop project.");
   await page.setViewportSize({ width: 1280, height: FIT_MIN_HEIGHT });
   await openWizard(page);
-  const brand = await brandPanelGap(page);
-  console.log(`[onboarding-fit] 1280x${FIT_MIN_HEIGHT} brand panel: smallest gap between its blocks ${brand.gap.toFixed(1)} px, cut off by ${brand.cutOff} px`);
-  expect(brand.gap, "the brand panel's blocks do not touch").toBeGreaterThanOrEqual(16);
-  expect(brand.cutOff, "the brand panel is not cut off").toBeLessThanOrEqual(0);
+  await expect(carousel(page), "the slideshow is left out of a short window").toBeHidden();
   await pageFits(page, page.getByRole("button", { name: "Continue", exact: true }), "company, shortest fit", { innerScrollAllowed: true });
   await saveCompany(page);
   await pageFits(page, page.getByRole("button", { name: "Start free trial" }), "plan, shortest fit", { innerScrollAllowed: true });
@@ -342,9 +349,7 @@ for (const height of [400, FIT_MIN_HEIGHT - 1]) {
       expect(measured.scrollHeight, `${step}: the page scrolls down`).toBeGreaterThan(measured.innerHeight);
       expect(measured.scrollWidth, `${step}: the page does not scroll sideways`).toBeLessThanOrEqual(measured.innerWidth);
       expect(measured.innerScroll, `${step}: nothing scrolls inside the card`).toEqual([]);
-      const brand = await brandPanelGap(page);
-      expect(brand.gap, `${step}: the brand panel's blocks do not touch`).toBeGreaterThanOrEqual(16);
-      expect(brand.cutOff, `${step}: the brand panel is not cut off`).toBeLessThanOrEqual(0);
+      await expect(carousel(page), `${step}: the slideshow is left out of a short window`).toBeHidden();
     };
     const reachable = async (button: Locator) => {
       await button.scrollIntoViewIfNeeded();

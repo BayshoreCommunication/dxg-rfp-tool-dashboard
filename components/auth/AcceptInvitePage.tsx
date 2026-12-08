@@ -17,7 +17,7 @@ import {
 } from "@/lib/auth/invitation";
 import { ssoStartPath } from "@/lib/auth/sso";
 import type { PendingTwoFactorView } from "@/lib/auth/twoFactor";
-import { Building2, Eye, EyeOff, KeyRound, Link2Off, Mail, RefreshCw, User } from "lucide-react";
+import { Building2, Eye, EyeOff, Link2Off, Mail, RefreshCw } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -27,7 +27,8 @@ import {
   AuthField,
   AuthHeading,
   AuthPrimaryButton,
-  AuthShell,
+  AuthSplitShell,
+  authPrimaryLinkClass,
   GoogleButton,
   MicrosoftButton,
 } from "./AuthShell";
@@ -36,43 +37,25 @@ import TwoFactorStep from "./TwoFactorStep";
 
 type Mode = "existing" | "register";
 
-const InviteAside = ({ invitation }: { invitation?: InvitationDetails }) => (
-  <>
-    <h2 className="text-[32px] font-extrabold leading-tight tracking-tight">
-      {invitation
-        ? `Join ${invitation.organizationName} on RFPilot.`
-        : "Your team works on RFPilot."}
-    </h2>
-    <p className="text-[15px] font-medium leading-relaxed text-white/85">
-      Plan proposals together, compare vendor responses side by side, and keep every
-      decision in one place.
-    </p>
-  </>
-);
-
 const DeadLink = ({ error }: { error: Extract<InvitationErrorView, { kind: "dead-link" }> }) => (
-  <AuthShell aside={<InviteAside />}>
-    <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+  <AuthSplitShell variant="sign-in">
+    <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600 lg:mx-0">
       <Link2Off className="h-6 w-6" />
     </div>
     <AuthHeading title={error.title} subtitle={error.message} />
-    <Link
-      href="/sign-in"
-      className="flex w-full items-center justify-center rounded-2xl py-4 text-[15px] font-bold text-white shadow-[0_4px_20px_rgba(34,38,40,0.4)] transition-all hover:-translate-y-0.5"
-      style={{ background: "#222628" }}
-    >
+    <Link href="/sign-in" className={authPrimaryLinkClass}>
       Go to sign in
     </Link>
-  </AuthShell>
+  </AuthSplitShell>
 );
 
 /* Who invited whom, to what, and until when: the one place the page says it. */
 const InvitationSummary = ({ invitation }: { invitation: InvitationDetails }) => {
   const expires = formatInvitationExpiry(invitation.expiresAt);
   return (
-    <div className="mb-6 rounded-2xl border border-gray-200 bg-gray-50/60 p-4">
+    <div className="mb-6 rounded-lg border border-gray-border bg-white p-4">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-muted text-brand-dark">
           <Building2 className="h-5 w-5" />
         </div>
         <div className="min-w-0">
@@ -161,7 +144,7 @@ const AcceptInvitePage = ({
   if (!invitation) {
     // Lookup failed for a reason other than a dead link (server, rate limit).
     return (
-      <AuthShell aside={<InviteAside />}>
+      <AuthSplitShell variant="sign-in">
         <AuthHeading title="We couldn't load this invitation" />
         <AuthError message={deadLink?.message || "Something went wrong. Please try again."} />
         <AuthPrimaryButton type="button" onClick={() => window.location.reload()}>
@@ -169,7 +152,7 @@ const AcceptInvitePage = ({
             <RefreshCw className="h-4 w-4" /> Try again
           </span>
         </AuthPrimaryButton>
-      </AuthShell>
+      </AuthSplitShell>
     );
   }
 
@@ -177,7 +160,7 @@ const AcceptInvitePage = ({
 
   if (twoFactor) {
     return (
-      <AuthShell aside={<InviteAside invitation={invitation} />}>
+      <AuthSplitShell variant="sign-in">
         <TwoFactorStep
           pending={twoFactor}
           // The invitation is already accepted; leaving now means a normal sign-in later.
@@ -185,7 +168,7 @@ const AcceptInvitePage = ({
           onSignedIn={goToDashboard}
           accountLabel={invitation.email}
         />
-      </AuthShell>
+      </AuthSplitShell>
     );
   }
 
@@ -264,7 +247,7 @@ const AcceptInvitePage = ({
   const registering = mode === "register";
 
   return (
-    <AuthShell aside={<InviteAside invitation={invitation} />}>
+    <AuthSplitShell variant="sign-in">
       <div className="mb-6">
         <AuthHeading title={registering ? "Create your account" : "Sign in to join"} />
       </div>
@@ -300,7 +283,6 @@ const AcceptInvitePage = ({
             <AuthField
               id="invite-name"
               label="Full name"
-              icon={<User className="h-5 w-5" strokeWidth={2} />}
               type="text"
               autoComplete="name"
               placeholder="Jane Doe"
@@ -314,7 +296,6 @@ const AcceptInvitePage = ({
             <AuthField
               id="invite-password"
               label="Password"
-              icon={<KeyRound className="h-5 w-5" strokeWidth={2} />}
               type={showPassword ? "text" : "password"}
               autoComplete={registering ? "new-password" : "current-password"}
               placeholder={registering ? "At least 8 characters" : "Your RFPilot password"}
@@ -368,7 +349,7 @@ const AcceptInvitePage = ({
       <p className="mt-4 text-center text-[13px] font-medium text-gray-400">
         Use the Google or Microsoft account for {invitation.email}.
       </p>
-    </AuthShell>
+    </AuthSplitShell>
   );
 };
 

@@ -18,9 +18,9 @@ import {
 } from "@/components/organization/invitations/inviteResults";
 import { MAX_BULK_INVITATIONS, summarizeEmailList } from "@/components/organization/invitations/parseEmails";
 import type { OnboardingStep } from "@/lib/auth/onboarding";
-import { ArrowLeft, Building2, CalendarDays, Check, CheckCircle2, Factory, Sparkles, XCircle } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, Sparkles, XCircle } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { AuthError, AuthField, AuthHeading, AuthPrimaryButton, AuthShell } from "./AuthShell";
+import { AuthError, AuthField, AuthHeading, AuthPrimaryButton, AuthSplitShell, authSecondaryButtonClass } from "./AuthShell";
 import {
   COUNTRY_OPTIONS,
   DEFAULT_COUNTRY,
@@ -59,16 +59,18 @@ const errorFor = (result: OrgActionResult<unknown>, fallback: string) => {
 };
 
 /* The wizard fits the window on a laptop or desktop screen (lg and up, and at least 520 px tall:
-   the `fit:` variant): AuthShell's `fit` sizes the card, the `lg:` spacing here is tighter, and
-   the Company step pairs its short fields.
-   Should a step still be taller than the window (a short window, a long list of invitation
-   results), the form scrolls inside the card and the step's buttons, which AuthShell renders
-   under it as `footer`, stay in view. A submit button there names its form with `form`. */
+   the `fit:` variant): AuthSplitShell's `fit` sizes the page, the `lg:` spacing here is tighter,
+   and the Company step pairs its short fields in the wide form.
+   Should a step still be taller than its panel (a short window, a long list of invitation
+   results), the form scrolls inside the panel and the step's buttons, which AuthSplitShell
+   renders under it as `footer`, stay in view. A submit button there names its form with `form`. */
 const DETAILS_FORM = "onboarding-details-form";
 const INVITE_FORM = "onboarding-invite-form";
 
 const selectClass =
-  "w-full min-w-0 appearance-none rounded-2xl border border-gray-200 bg-gray-50/50 px-4 py-4 text-[15px] font-semibold text-gray-900 outline-none transition-all duration-300 hover:border-gray-300 focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10 disabled:opacity-80 lg:py-3";
+  "h-11 w-full min-w-0 appearance-none rounded-lg border border-[#dfe1e3] bg-white px-3.5 text-[15px] text-navy outline-none transition-colors hover:border-gray-300 focus:border-primary focus:ring-3 focus:ring-primary/20 disabled:opacity-80";
+
+const labelClass = "mb-2 block text-sm font-medium text-navy-light lg:mb-1.5";
 
 const SelectField = ({
   id,
@@ -86,7 +88,7 @@ const SelectField = ({
   children: ReactNode;
 }) => (
   <div>
-    <label htmlFor={id} className="mb-2 block text-[13px] font-bold text-gray-700 lg:mb-1.5">
+    <label htmlFor={id} className={labelClass}>
       {label}
     </label>
     <select id={id} className={selectClass} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
@@ -103,41 +105,25 @@ const Progress = ({ current }: { current: WizardStep }) => {
         <li key={entry.step} className="flex flex-1 items-center gap-2" aria-current={i === index ? "step" : undefined}>
           <span
             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${
-              i < index ? "bg-primary text-white" : i === index ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-400"
+              i < index ? "bg-brand-dark text-white" : i === index ? "bg-navy text-white" : "bg-white text-gray ring-1 ring-gray-border"
             }`}
           >
             {i < index ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
           </span>
-          <span className={`text-[12.5px] font-bold ${i === index ? "text-gray-900" : "text-gray-400"}`}>{entry.label}</span>
-          {i < STEPS.length - 1 ? <span className="h-px flex-1 bg-gray-200" /> : null}
+          <span className={`text-[13px] font-medium ${i === index ? "text-navy" : "text-gray"}`}>{entry.label}</span>
+          {i < STEPS.length - 1 ? <span className="h-px flex-1 bg-gray-border" /> : null}
         </li>
       ))}
     </ol>
   );
 };
 
-const WelcomeAside = () => (
-  <>
-    <h2 className="text-[32px] font-extrabold leading-tight tracking-tight">Let&apos;s set up your workspace.</h2>
-    <div className="space-y-5">
-      {["Tell us about your organization", "Start your free trial", "Bring in your team"].map((line) => (
-        <div key={line} className="flex items-center gap-3">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/20">
-            <CheckCircle2 className="h-4 w-4" />
-          </div>
-          <span className="text-[15px] font-medium text-white/90">{line}</span>
-        </div>
-      ))}
-    </div>
-  </>
-);
-
 const BackButton = ({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) => (
   <button
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="mb-6 flex items-center text-sm font-medium text-gray-500 hover:text-black disabled:opacity-60 lg:mb-4"
+    className="mb-6 flex cursor-pointer items-center text-sm font-medium text-gray hover:text-navy disabled:opacity-60 lg:mb-4"
   >
     <ArrowLeft className="mr-1 h-4 w-4" />
     Back
@@ -279,7 +265,7 @@ const OnboardingWizard = ({
           <AuthPrimaryButton type="button" onClick={startTrial} disabled={busy} className="mb-4">
             {busy ? "Starting..." : "Start free trial"}
           </AuthPrimaryButton>
-          <p className="text-center text-[13px] font-medium text-gray-400">
+          <p className="text-center text-[13px] text-gray">
             Need more now? Talk to us about a paid plan.
           </p>
         </>
@@ -293,7 +279,7 @@ const OnboardingWizard = ({
             type="button"
             onClick={finish}
             disabled={busy}
-            className="flex w-full cursor-pointer items-center justify-center rounded-2xl border border-gray-200 bg-white py-4 text-[15px] font-bold text-gray-700 transition-all hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-60"
+            className={authSecondaryButtonClass}
           >
             {invited && invited.invited > 0 ? "Go to dashboard" : "Skip for now"}
           </button>
@@ -303,7 +289,7 @@ const OnboardingWizard = ({
   );
 
   return (
-    <AuthShell aside={<WelcomeAside />} fit footer={footer}>
+    <AuthSplitShell variant="sign-in" width="wide" fit footer={footer}>
       <Progress current={step} />
 
       {step === "details" ? (
@@ -320,7 +306,6 @@ const OnboardingWizard = ({
                 compact
                 id="onboarding-name"
                 label="Company name"
-                icon={<Building2 className="h-5 w-5" strokeWidth={2} />}
                 autoComplete="organization"
                 placeholder="Acme Events"
                 maxLength={200}
@@ -348,7 +333,6 @@ const OnboardingWizard = ({
                   compact
                   id="onboarding-industry"
                   label="Industry (optional)"
-                  icon={<Factory className="h-5 w-5" strokeWidth={2} />}
                   placeholder="Pharmaceuticals, technology, finance…"
                   maxLength={120}
                   value={details.industry}
@@ -388,7 +372,6 @@ const OnboardingWizard = ({
                 compact
                 id="onboarding-events"
                 label="Events per year (optional)"
-                icon={<CalendarDays className="h-5 w-5" strokeWidth={2} />}
                 inputMode="numeric"
                 placeholder="12"
                 value={details.eventsPerYear}
@@ -407,12 +390,12 @@ const OnboardingWizard = ({
           <BackButton onClick={() => goTo("details")} disabled={busy} />
           <AuthHeading compact title="Choose your plan" subtitle="Start free. You can upgrade when paid plans open." />
           <AuthError compact message={error} revealKey={refusals} />
-          <div className="rounded-2xl border-2 border-primary bg-primary/5 p-5">
+          <div className="rounded-lg border-2 border-brand bg-white p-5">
             <div className="mb-2 flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              <p className="text-[16px] font-extrabold text-gray-900">Free trial</p>
+              <Sparkles className="h-5 w-5 text-brand" />
+              <p className="text-base font-semibold text-navy">Free trial</p>
             </div>
-            <ul className="space-y-1.5 text-[13.5px] font-medium text-gray-600">
+            <ul className="space-y-1.5 text-sm text-gray">
               <li>Create up to 2 proposals with your team.</li>
               <li>Vendor responses and proposal intelligence unlock on a paid plan.</li>
             </ul>
@@ -426,8 +409,8 @@ const OnboardingWizard = ({
           <AuthHeading compact title="Invite your team" subtitle="Add the people you plan events with. You can do this later too." />
           <AuthError compact message={error} revealKey={refusals} />
           {invited ? (
-            <div role="status" className="mb-6 rounded-2xl border border-gray-200 bg-gray-50/60 p-4 lg:mb-4 lg:p-3">
-              <p className="mb-2 text-[14px] font-bold text-gray-900">
+            <div role="status" className="mb-6 rounded-lg border border-gray-border bg-white p-4 lg:mb-4 lg:p-3">
+              <p className="mb-2 text-sm font-semibold text-navy">
                 {invited.invited === 1 ? "1 invitation sent" : `${invited.invited} invitations sent`}
               </p>
               <ul className="space-y-1 text-[13px]">
@@ -449,14 +432,14 @@ const OnboardingWizard = ({
           ) : null}
           <form id={INVITE_FORM} onSubmit={sendInvites} noValidate>
             <div className="mb-4">
-              <label htmlFor="onboarding-invite-emails" className="mb-2 block text-[13px] font-bold text-gray-700">
+              <label htmlFor="onboarding-invite-emails" className={labelClass}>
                 Email addresses
               </label>
               <textarea
                 id="onboarding-invite-emails"
                 rows={3}
                 placeholder="sam@company.com, alex@company.com"
-                className="w-full rounded-2xl border border-gray-200 bg-gray-50/50 px-4 py-3 text-[15px] font-semibold text-gray-900 outline-none transition-all duration-300 placeholder:font-medium placeholder:text-gray-400 hover:border-gray-300 focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10"
+                className="w-full rounded-lg border border-[#dfe1e3] bg-white px-3.5 py-2.5 text-[15px] text-navy outline-none transition-colors placeholder:text-gray-muted hover:border-gray-300 focus:border-primary focus:ring-3 focus:ring-primary/20"
                 value={inviteText}
                 disabled={busy}
                 onChange={(e) => {
@@ -489,7 +472,7 @@ const OnboardingWizard = ({
           </form>
         </>
       ) : null}
-    </AuthShell>
+    </AuthSplitShell>
   );
 };
 

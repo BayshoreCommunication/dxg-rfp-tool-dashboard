@@ -5,90 +5,29 @@ import Link from "next/link";
 import { AuthCarousel } from "./AuthCarousel";
 import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
-/* The split card used by the (auth) pages: brand panel on the left, form on
-   the right. Shared by sign-in (and its two-factor step) and /invite/[token].
-
-   `fit` (the setup wizard) sizes the card to the window on a laptop or desktop
-   screen: the page itself never scrolls, the form gets the wider panel, and a
-   form taller than the window scrolls inside its panel while `footer` (the
-   step's buttons) stays in view under it. That applies under the `fit:` variant
-   (globals.css): a window at least 1024 px wide (lg, where the two panels sit
-   side by side) and at least 520 px tall. In a shorter window the card could
-   not hold the brand panel's text or the buttons, and below lg there is one
-   column: in both the page scrolls as usual and `footer` simply follows the
-   form. The `lg:` classes here are spacing and widths only. The two `fit:`
-   minimum heights are marked important because Tailwind emits a custom
-   variant before `sm:`, so the plain card's `sm:min-h-[640px]` would win. */
-export const AuthShell = ({
-  aside,
-  children,
-  fit = false,
-  footer,
-}: {
-  aside: ReactNode;
-  children: ReactNode;
-  fit?: boolean;
-  footer?: ReactNode;
-}) => (
-  <div className={`relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F0F2F5] p-4 text-[#000000] sm:p-8 ${fit ? "fit:h-dvh fit:min-h-0! lg:p-5" : ""}`}>
-    <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 transform items-center justify-center">
-      <div className="absolute h-[600px] w-[600px] rounded-full bg-primary/20 blur-[100px] mix-blend-multiply sm:blur-[120px]"></div>
-      <div className="absolute ml-40 mt-40 h-[500px] w-[500px] rounded-full bg-blue-300/30 blur-[100px] mix-blend-multiply sm:blur-[120px]"></div>
-      <div className="absolute -ml-40 -mt-20 h-[550px] w-[550px] rounded-full bg-cyan-200/20 blur-[100px] mix-blend-multiply sm:blur-[120px]"></div>
-    </div>
-
-    <div className={`relative z-10 flex w-full max-w-[1000px] overflow-hidden rounded-[2.5rem] bg-white/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.08)] backdrop-blur-2xl ring-1 ring-black/5 sm:min-h-[640px] ${fit ? "fit:max-h-full fit:min-h-[min(640px,100%)]!" : ""}`}>
-      <div className={`relative hidden flex-col justify-between overflow-hidden bg-primary p-12 text-white lg:flex ${fit ? "w-[44%]" : "w-1/2"}`}>
-        <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent"></div>
-        <div className="relative z-10">
-          <div className="inline-flex rounded-2xl bg-white p-2 shadow-lg shadow-black/10">
-            <Image
-              src="/assets/logo/rfpilot-primary-logo.png"
-              alt="RFPilot"
-              width={64}
-              height={64}
-              className="h-16 w-16 object-contain"
-              priority
-            />
-          </div>
-        </div>
-        <div className="relative z-10 max-w-sm space-y-8">{aside}</div>
-        <div className="relative z-10 text-sm font-medium text-white/50">
-          © 2026 RFPilot.
-        </div>
-      </div>
-
-      <div className={`flex w-full flex-col justify-center bg-white px-8 py-16 sm:px-16 ${fit ? "lg:min-h-0 lg:w-[56%] lg:px-10 lg:py-6" : "lg:w-1/2"}`}>
-        <div className={`mx-auto w-full max-w-sm ${fit ? "lg:flex lg:min-h-0 lg:max-w-[480px] lg:flex-col" : ""}`}>
-          <div className="mb-10 flex justify-center lg:hidden">
-            <Image
-              src="/assets/logo/rfpilot-primary-logo.png"
-              alt="RFPilot"
-              width={72}
-              height={72}
-              className="h-[72px] w-[72px] object-contain"
-              priority
-            />
-          </div>
-          {/* The padding leaves room for the fields' focus rings inside the scrolling box. */}
-          {fit ? <div className="lg:-mx-2 lg:min-h-0 fit:overflow-y-auto lg:px-2 lg:pb-1">{children}</div> : children}
-          {footer}
-        </div>
-      </div>
-    </div>
-  </div>
-);
-
-
-/* The full-window split used by sign-in and sign-up: the form on one half, the
+/* The full-window split used by every (auth) page: the form on one half, the
    product slideshow on the other (light sky blue), lg and up. Below lg there is
    one column: the form alone, under the logo.
 
-   "sign-in": a slim top bar across the window (logo, `headerAction`), then the
+   "sign-in" (sign-in, the invitation, the company sign-in return, the setup
+   wizard): a slim top bar across the window (logo, `headerAction`), then the
    form on the left on a light grey panel and the slideshow on the right, both
    inside a rounded frame. "sign-up": the slideshow on the left, full height,
    with the logo above it; the form on the right on white, with `headerAction`
-   at its top right. */
+   at its top right.
+
+   `width="wide"` gives the form 480 px instead of 368 (the setup wizard pairs
+   short fields side by side); with `fit` the form's panel also takes 56% of
+   the frame, so the pairs keep their room on a 1024 px screen.
+
+   `fit` (the setup wizard, "sign-in" only) sizes the page to the window on a
+   laptop or desktop screen: the page itself never scrolls, and a form taller
+   than its panel scrolls inside it while `footer` (the step's buttons) stays in
+   view under it. That applies under the `fit:` variant (globals.css): a window
+   at least 1024 px wide and at least 520 px tall. The slideshow needs about
+   700 px of height, so in a shorter window it is left out and the form has the
+   frame to itself. In a window under 520 px tall, and below lg, the page
+   scrolls as usual and `footer` simply follows the form. */
 const Wordmark = ({ size = "md" }: { size?: "md" | "lg" }) => (
   <span className="flex items-center gap-2.5 text-navy">
     <Image
@@ -106,29 +45,43 @@ const Wordmark = ({ size = "md" }: { size?: "md" | "lg" }) => (
 export const AuthSplitShell = ({
   variant,
   headerAction,
+  width = "narrow",
+  fit = false,
+  footer,
   children,
 }: {
   variant: "sign-in" | "sign-up";
   headerAction?: ReactNode;
+  width?: "narrow" | "wide";
+  fit?: boolean;
+  footer?: ReactNode;
   children: ReactNode;
 }) => {
-  const form = <div className="mx-auto w-full max-w-[368px]">{children}</div>;
+  const form = (
+    <div className={`mx-auto w-full ${width === "wide" ? "max-w-[480px]" : "max-w-[368px]"} ${fit ? "fit:flex fit:min-h-0 fit:flex-col" : ""}`}>
+      {/* The padding leaves room for the fields' focus rings inside the scrolling box. */}
+      {fit ? <div className="fit:-mx-2 fit:min-h-0 fit:overflow-y-auto fit:px-2 fit:pb-1">{children}</div> : children}
+      {footer}
+    </div>
+  );
 
   if (variant === "sign-in") {
     return (
-      <div className="flex min-h-screen flex-col bg-white text-navy">
-        <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-6">
+      <div className={`flex min-h-screen flex-col bg-white text-navy ${fit ? "fit:h-dvh fit:min-h-0" : ""}`}>
+        <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-3 px-6">
           <Link href="/sign-in" aria-label="RFPilot">
             <Wordmark />
           </Link>
           {headerAction ? <div className="text-sm text-gray">{headerAction}</div> : null}
         </header>
-        <main className="flex flex-1 px-4 pb-4 sm:px-6 sm:pb-6">
+        <main className={`flex flex-1 px-4 pb-4 sm:px-6 sm:pb-6 ${fit ? "fit:min-h-0" : ""}`}>
           <div className="flex flex-1 overflow-hidden rounded-2xl">
-            <section className="flex min-w-0 flex-1 items-center justify-center bg-[#f4f7fa] px-6 py-12 lg:w-1/2">
+            <section className={`flex min-w-0 flex-1 flex-col justify-center bg-[#f4f7fa] px-6 py-12 ${fit ? "lg:w-[56%] fit:py-6" : "lg:w-1/2"}`}>
               {form}
             </section>
-            <section className="hidden min-w-0 items-center justify-center bg-brand-muted py-12 lg:flex lg:w-1/2">
+            <section
+              className={`hidden min-w-0 items-center justify-center bg-brand-muted py-12 lg:flex ${fit ? "lg:w-[44%] fit:py-6 [@media(max-height:699px)]:hidden" : "lg:w-1/2"}`}
+            >
               <AuthCarousel />
             </section>
           </div>
@@ -254,15 +207,22 @@ export const AuthField = ({
   </div>
 );
 
+const primaryClass =
+  "flex h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-brand-dark text-[15px] font-medium text-white transition-colors hover:bg-brand-dark/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-70";
+
+/* The primary button's look for a link (back to log in, and the like). */
+export const authPrimaryLinkClass = primaryClass;
+
+/* A quieter full-width button under the primary one ("Skip for now"). */
+export const authSecondaryButtonClass =
+  "flex h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-[#dfe1e3] bg-white text-[15px] font-medium text-navy transition-colors hover:bg-gray-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60";
+
 export const AuthPrimaryButton = ({
   children,
   className = "",
   ...button
 }: ButtonHTMLAttributes<HTMLButtonElement>) => (
-  <button
-    {...button}
-    className={`flex h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-brand-dark text-[15px] font-medium text-white transition-colors hover:bg-brand-dark/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-70 ${className}`}
-  >
+  <button {...button} className={`${primaryClass} ${className}`}>
     {children}
   </button>
 );

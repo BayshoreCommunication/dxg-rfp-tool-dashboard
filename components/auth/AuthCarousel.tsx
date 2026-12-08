@@ -39,8 +39,9 @@ const SLIDES: Slide[] = [
       <div className="relative h-full">
         <div className="absolute bottom-0 right-[4%] top-5 flex w-[50%] flex-col gap-2.5 rounded-t-[10px] bg-white px-4 py-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-navy">Proposal draft</span>
-            <span className="rounded-full bg-brand-muted px-2 py-0.5 text-[11px] font-semibold text-brand-dark">
+            <span className="truncate whitespace-nowrap text-[13px] font-semibold text-navy">Proposal draft</span>
+            {/* Left out in a narrow slideshow (the setup wizard on a 1024 px screen), where it would wrap. */}
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-brand-muted px-2 py-0.5 text-[11px] font-semibold text-brand-dark @max-[460px]:hidden">
               Needs review
             </span>
           </div>
