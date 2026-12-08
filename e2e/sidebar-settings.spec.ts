@@ -1,9 +1,10 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 
 // `next dev` compiles on demand, so give navigations more room than the suite's default.
 const expect = baseExpect.configure({ timeout: 45_000 });
 
-// The sidebar's footer (Support, Settings, account card) and Settings as a dialog over the page
+// The sidebar's Workspace and Help groups, the account card, and Settings as a dialog over the page
 // the member was on, against the stub backend (accounts from roleDashboardFixture.mjs).
 
 const signInAs = async (page: Page, role: "owner" | "viewer") => {
@@ -21,6 +22,8 @@ const signInAs = async (page: Page, role: "owner" | "viewer") => {
 const warmDialogRoute = async (page: Page) => {
   await page.request.get("/settings", { headers: { RSC: "1", "Next-Url": "/dashboard" }, timeout: 120_000 });
 };
+
+const STUB = `http://127.0.0.1:${process.env.ASSISTANT_E2E_BACKEND_PORT || 8011}`;
 
 test.beforeEach(async ({}, testInfo) => {
   test.setTimeout(180_000);
@@ -140,4 +143,50 @@ test("the account card has notifications, the theme switch and sign out, and the
   await expect(sidebar).toHaveAttribute("data-collapsed", "true");
   await page.reload();
   await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+});
+
+test("the sidebar groups Team and Settings under Workspace and shows the plan card", async ({ page, request }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await request.post(`${STUB}/__e2e/plan`, { data: { plan: "free_trial", created: 1 } });
+  try {
+    await signInAs(page, "owner");
+    const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+
+    const workspace = sidebar.getByRole("group", { name: "Workspace" });
+    await expect(workspace.getByRole("link", { name: "Team" })).toHaveAttribute("href", "/settings/users");
+    await expect(workspace.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+    await expect(sidebar.getByRole("group", { name: "Help" }).getByRole("link", { name: "Support" })).toBeVisible();
+
+    const card = sidebar.getByRole("region", { name: "Your plan" });
+    await expect(card).toContainText("Free trial");
+    await expect(card).toContainText("1 of 2 proposals used");
+    await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/support");
+    await expect(sidebar.getByRole("button", { name: /account menu for/ })).toContainText("Owner");
+
+    for (const theme of ["light", "dark"] as const) {
+      await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");
+      const axe = await new AxeBuilder({ page }).include("aside").withTags(["wcag2a", "wcag2aa"]).analyze();
+      expect(axe.violations.filter((v) => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
+      await sidebar.screenshot({ path: testInfo.outputPath(`sidebar-${theme}.png`) });
+    }
+
+    await sidebar.getByRole("button", { name: "Collapse sidebar" }).click();
+    await expect(sidebar.getByRole("note", { name: "Free trial: 1 of 2 proposals used" })).toHaveText("1/2");
+    await sidebar.screenshot({ path: testInfo.outputPath("sidebar-collapsed.png") });
+    await sidebar.getByRole("button", { name: "Expand sidebar" }).click();
+
+    // Team opens the Settings dialog at Users and is the highlighted row.
+    await warmDialogRoute(page);
+    await workspace.getByRole("link", { name: "Team" }).click();
+    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    await expect(page).toHaveURL(/\/settings\/users$/);
+    await expect(workspace.getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "page");
+    expect(errors).toEqual([]);
+  } finally {
+    await request.post(`${STUB}/__e2e/plan`, { data: { plan: "full_access", created: 0 } });
+  }
 });

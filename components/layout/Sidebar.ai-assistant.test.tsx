@@ -1,5 +1,8 @@
 import { signOutAction } from "@/app/actions/auth";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { getEntitlementsAction } from "@/app/actions/entitlements";
+import { SettingsAccessProvider } from "@/components/settings/SettingsAccessContext";
+import { settingsAccessForRoles } from "@/components/settings/settingsAccess";
 import Sidebar from "./Sidebar";
 
 jest.mock("next/navigation", () => ({
@@ -18,6 +21,9 @@ jest.mock("@/app/actions/notification", () => ({
 }));
 jest.mock("@/app/actions/vendorResponse", () => ({
   getVendorUnreadCountAction: jest.fn().mockResolvedValue(0),
+}));
+jest.mock("@/app/actions/entitlements", () => ({
+  getEntitlementsAction: jest.fn().mockResolvedValue({ success: true, data: null }),
 }));
 jest.mock("@/app/actions/supportDesk", () => ({
   getSupportUnreadCountAction: jest.fn().mockResolvedValue(0),
@@ -50,7 +56,7 @@ describe("Sidebar AI Assistant launcher", () => {
     jest.clearAllMocks();
   });
 
-  test("opens the dialog from the fixed footer without adding a route link", () => {
+  test("opens the dialog from the Help group without adding a route link", () => {
     const onOpenAssistant = jest.fn();
     render(
       <Sidebar
@@ -70,11 +76,7 @@ describe("Sidebar AI Assistant launcher", () => {
     fireEvent.click(launcher);
     expect(onOpenAssistant).toHaveBeenCalledTimes(1);
 
-    const divider = screen.getByTestId("sidebar-footer-divider");
-    expect(
-      divider.compareDocumentPosition(launcher) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Help" })).toContainElement(launcher);
   });
 
   test("shows the signed-in user and account actions in the profile menu", async () => {
@@ -136,29 +138,54 @@ describe("Sidebar AI Assistant launcher", () => {
     });
   });
 
-  test("pins Support and Settings in the footer and collapses to icons", () => {
+  test("groups Team and Settings under Workspace, Support under Help, and collapses to icons", () => {
     const onToggleCollapsed = jest.fn();
     const { rerender } = render(
       <Sidebar onToggleCollapsed={onToggleCollapsed} />,
     );
 
-    const footerLinks = ["Support", "Settings"].map((name) =>
-      screen.getAllByRole("link", { name }).find((link) =>
-        link.closest("aside"),
-      ),
-    );
-    expect(footerLinks[0]).toHaveAttribute("href", "/support");
-    expect(footerLinks[1]).toHaveAttribute("href", "/settings");
-    // Support is not part of the main navigation list.
-    const primary = screen.getByRole("navigation", { name: "Primary navigation" });
-    expect(primary).not.toHaveTextContent("Support");
+    const workspace = screen.getByRole("group", { name: "Workspace" });
+    expect(within(workspace).getByRole("link", { name: "Team" })).toHaveAttribute("href", "/settings/users");
+    expect(within(workspace).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+    const help = screen.getByRole("group", { name: "Help" });
+    expect(within(help).getByRole("link", { name: "Support" })).toHaveAttribute("href", "/support");
+    // Support is not one of the main navigation rows.
+    const mainLinks = screen
+      .getByRole("navigation", { name: "Primary navigation" })
+      .querySelectorAll(":scope > a");
+    expect(Array.from(mainLinks).map((link) => link.getAttribute("href"))).toEqual(["/proposals", "/vendor-responses"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect(onToggleCollapsed).toHaveBeenCalledTimes(1);
 
     rerender(<Sidebar collapsed onToggleCollapsed={onToggleCollapsed} />);
     expect(screen.getByRole("link", { name: "Settings" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Team" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+  });
+
+  test("shows the plan card from the entitlements and the member's role on the account card", async () => {
+    jest.mocked(getEntitlementsAction).mockResolvedValueOnce({
+      success: true,
+      message: "",
+      data: {
+        plan: "free_trial",
+        exempt: false,
+        rfps: { created: 1, limit: 2, remaining: 1, canCreate: true },
+        features: { vendorResponses: false, proposalIntelligence: false },
+      },
+    });
+    render(
+      <SettingsAccessProvider value={settingsAccessForRoles(["owner"])}>
+        <Sidebar currentUser={{ name: "Alex Morgan", email: "alex@example.com" }} />
+      </SettingsAccessProvider>,
+    );
+
+    const card = await screen.findByRole("region", { name: "Your plan" });
+    expect(card).toHaveTextContent("Free trial");
+    expect(card).toHaveTextContent("1 of 2 proposals used");
+    expect(within(card).getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/support");
+    expect(screen.getByRole("button", { name: "Open account menu for Alex Morgan" })).toHaveTextContent("Owner");
   });
 
   test("provides compact navigation controls for small screens", () => {
