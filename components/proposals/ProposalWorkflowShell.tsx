@@ -29,12 +29,15 @@ export default function ProposalWorkflowShell({
   proposalIsPublished = false,
   onNavigateToFormStep,
   onQuestionResolved,
+  onSuggestionsApplied,
 }: {
   proposalId: string;
   proposalName?: string;
   proposalIsPublished?: boolean;
   onNavigateToFormStep?: (step: number) => void;
   onQuestionResolved?: () => void | Promise<void>;
+  /** Runs after AI suggestions were applied to the proposal, so the form can reload. */
+  onSuggestionsApplied?: () => void | Promise<void>;
 }) {
   // Read per render (as AddProposalUpload does) so the flagged and unflagged
   // shapes can both be exercised in tests; NEXT_PUBLIC_* is inlined at build.
@@ -199,7 +202,7 @@ export default function ProposalWorkflowShell({
           <div className="space-y-5 p-5 pt-0">
             {/* Files are added and monitored on the assistant surface; this
                 editor no longer carries a second upload/status panel. */}
-            {step === 2 && <><ProposalContextPanel proposalId={proposalId} /><ProposalDraftPanel proposalId={proposalId} /></>}
+            {step === 2 && <><ProposalContextPanel proposalId={proposalId} onApplied={onSuggestionsApplied} /><ProposalDraftPanel proposalId={proposalId} /></>}
             {/* The panel no longer reports its own count up: answering a question
                 already refreshes the workflow, and the server fact is what the
                 summary reads, so a second count here could only disagree. */}
@@ -207,7 +210,7 @@ export default function ProposalWorkflowShell({
           </div>
         </details>
       </div>}
-      {!conversationsEnabled && step === 2 && <div className="space-y-5"><ProposalContextPanel proposalId={proposalId} /><ProposalDraftPanel proposalId={proposalId} /></div>}
+      {!conversationsEnabled && step === 2 && <div className="space-y-5"><ProposalContextPanel proposalId={proposalId} onApplied={onSuggestionsApplied} /><ProposalDraftPanel proposalId={proposalId} /></div>}
       {!conversationsEnabled && step === 3 && <div><h2 className="text-lg font-semibold">Answer key questions</h2><p className="mt-2 rounded-lg border border-line bg-surface p-4 text-sm text-body">Key questions are available when the assisted proposal workflow is enabled.</p></div>}
       {step === 4 && !isPublished && <div className="space-y-3"><div><h2 className="text-lg font-semibold">See Guidance</h2><p className="mt-1 text-sm text-body">Review the most important changes before you send this proposal to vendors.</p></div>{conversationsEnabled && data?.steps.some((item) => item.id === 4 && item.status !== "gated") ? <GuidancePanel proposalId={proposalId} onNavigateToStep={onNavigateToFormStep} /> : <p className="mt-2 rounded-lg border border-line bg-surface p-4 text-sm text-body"><strong>Proposal readiness is not available yet.</strong> Continue completing the proposal and check again before publishing.</p>}</div>}
       {step === 5 && <div><h2 className="text-lg font-semibold">Publish</h2><p className="mt-2 rounded-lg border border-line bg-surface p-4 text-sm text-body">Complete the detailed proposal form and use the existing final validation and publish controls below. This workflow cannot automatically publish or send a proposal.</p><button type="button" onClick={continueToFinalDetails} className="mt-3 inline-block rounded-lg bg-success px-4 py-2 text-sm font-semibold text-on-action transition hover:bg-success-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">Continue to final details</button></div>}

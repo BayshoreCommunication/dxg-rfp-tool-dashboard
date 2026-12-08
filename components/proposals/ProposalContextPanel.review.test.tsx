@@ -11,8 +11,14 @@ import {
   getCandidateReviewAction,
   saveCandidateReviewAction,
 } from "@/app/actions/candidateApplication";
-import { getLatestProposalContextAction } from "@/app/actions/proposalContext";
-import { listPrivateDocumentSources } from "@/app/actions/durableJobs";
+import {
+  getLatestProposalContextAction,
+  getProposalContextAction,
+} from "@/app/actions/proposalContext";
+import {
+  getDurableJob,
+  listPrivateDocumentSources,
+} from "@/app/actions/durableJobs";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: jest.fn() }),
@@ -53,6 +59,7 @@ const mockedApply = applyCandidatesAction as jest.MockedFunction<
 const mockedSources = listPrivateDocumentSources as jest.MockedFunction<
   typeof listPrivateDocumentSources
 >;
+const mockedJob = getDurableJob as jest.MockedFunction<typeof getDurableJob>;
 const reviewData = {
   reviewId: null,
   revision: 0,
@@ -152,6 +159,32 @@ describe("ProposalContextPanel explicit field review", () => {
     expect(mockedApply.mock.calls[0]?.[5]).toMatch(
       /^[0-9a-f]{8}-[0-9a-f-]{27}$/i,
     );
+  });
+
+  // BUG-07: the edit form reloads once the application finishes, so it shows the applied
+  // values and its autosave cannot write the old ones back.
+  test("tells the edit form to reload once the applied changes are saved", async () => {
+    mockedJob.mockResolvedValue({
+      success: true,
+      data: { status: "succeeded" },
+    } as Awaited<ReturnType<typeof getDurableJob>>);
+    (getProposalContextAction as jest.Mock).mockResolvedValue({
+      success: false,
+      message: "Not needed in this test.",
+    });
+    const onApplied = jest.fn();
+    render(<ProposalContextPanel proposalId={proposalId} onApplied={onApplied} />);
+    expect(await screen.findByText("Proposed event")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Use suggestion" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review 1 change" }));
+    expect(onApplied).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Apply 1 change" }));
+
+    await waitFor(() => expect(onApplied).toHaveBeenCalled(), { timeout: 3000 });
+    expect(
+      await screen.findByText("Your selected details were added to the proposal."),
+    ).toBeInTheDocument();
   });
 
   test("an invalid suggestion cannot be selected for application", async () => {

@@ -2622,13 +2622,17 @@ const AddNewProposal = ({
     toast.success("Statement of work drafted. Review and edit it before you continue.");
   };
 
-  const refreshProposalAfterQuestion = async () => {
+  // Reloads the form after the server changed the proposal itself (a key question was
+  // answered, AI suggestions were applied). Without it the form keeps the old values and the
+  // next autosave would write them back over the server's changes.
+  const refreshProposalFromServer = async () => {
     if (!proposalId) return;
     const result = await getProposalByIdAction(proposalId);
     if (!result.success || !result.data || typeof result.data !== "object") return;
     const mapped = mapApiProposalToFormData(
       result.data as EditableProposalApiResponse,
     );
+    autosave.rebase();
     setProposalData(mapped);
     setSavedDueDate(mapped.budget.proposalSubmissionDueDate);
     setRooms(mapped.roomByRoom.map((room) => ({ ...defaultRoom(), ...room })));
@@ -2792,10 +2796,11 @@ const AddNewProposal = ({
                 proposalName={proposalData.event.eventName}
                 proposalIsPublished={proposalData.proposalStatus === "submitted"}
                 onNavigateToFormStep={navigateToStep}
-                onQuestionResolved={refreshProposalAfterQuestion}
+                onQuestionResolved={refreshProposalFromServer}
+                onSuggestionsApplied={refreshProposalFromServer}
               />
             )}
-            {isEditMode && proposalId && process.env.NEXT_PUBLIC_PROPOSAL_WORKFLOW_ENABLED !== "true" && process.env.NEXT_PUBLIC_PROPOSAL_CONTEXT_ENABLED === "true" && <ProposalContextPanel proposalId={proposalId} />}
+            {isEditMode && proposalId && process.env.NEXT_PUBLIC_PROPOSAL_WORKFLOW_ENABLED !== "true" && process.env.NEXT_PUBLIC_PROPOSAL_CONTEXT_ENABLED === "true" && <ProposalContextPanel proposalId={proposalId} onApplied={refreshProposalFromServer} />}
             {isEditMode && proposalId && process.env.NEXT_PUBLIC_PROPOSAL_WORKFLOW_ENABLED !== "true" && process.env.NEXT_PUBLIC_PROPOSAL_DRAFT_ENABLED === "true" && <ProposalDraftPanel proposalId={proposalId} />}
             <div id="manual-proposal-details" />
             {currentValidationSummary && (
