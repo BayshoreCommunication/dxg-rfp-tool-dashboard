@@ -27,16 +27,19 @@ const itemClass =
   "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-300 dark:hover:bg-[#12293a] dark:hover:text-white";
 
 // The card pinned to the bottom of the sidebar. It opens a short menu: who you are, your
-// notifications, the light or dark theme, and sign out. Organization pages live in the Settings dialog only (Settings is
-// pinned just above this card), so nothing here duplicates a settings section.
+// notifications, the light or dark theme, and sign out. Organization pages live in the Settings dialog only (the sidebar's
+// Workspace group links to it), so nothing here duplicates a settings section.
 export default function OrgMenu({
   currentUser,
+  subtitle,
   unreadCount,
   signingOut,
   onSignOut,
   collapsed,
 }: {
   currentUser?: OrgMenuUser;
+  // Shown under the name on the card (the member's role); the email when absent.
+  subtitle?: string;
   unreadCount: number;
   signingOut: boolean;
   onSignOut: () => void;
@@ -76,12 +79,12 @@ export default function OrgMenu({
         title={displayName}
         onClick={() => setOpen((current) => !current)}
         className={cn(
-          "flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2.5 text-left transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-[#22343f] dark:bg-[#0f2230] dark:hover:bg-[#12293a]",
+          "flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-[#12293a]",
           collapsed && "justify-center p-1.5",
           open && "bg-slate-100 dark:bg-[#12293a]",
         )}
       >
-        <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-extrabold text-primary dark:text-[#38bdf8]">
+        <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-extrabold text-brand-dark dark:text-[#38bdf8]">
           {initials}
           {unreadCount > 0 && (
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0f2230]" aria-hidden />
@@ -93,7 +96,7 @@ export default function OrgMenu({
               <span className="block truncate text-sm font-extrabold text-slate-900 dark:text-white">
                 {displayName}
               </span>
-              <span className="block truncate text-xs text-slate-500">{displayEmail}</span>
+              <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{subtitle || displayEmail}</span>
             </span>
             <ChevronsUpDown size={16} className="shrink-0 text-slate-400" aria-hidden />
           </>
