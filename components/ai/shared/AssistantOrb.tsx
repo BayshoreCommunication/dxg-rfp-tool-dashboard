@@ -18,7 +18,7 @@ export default function AssistantOrb({
       )}
     >
       <Image
-        src="/assets/ai-assistant/orb-soft-v2.png"
+        src="/assets/ai-assistant/orb-soft-v3.png"
         alt=""
         fill
         priority={!compact}
