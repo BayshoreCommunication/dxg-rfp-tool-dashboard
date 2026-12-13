@@ -55,7 +55,6 @@ it('lists vendors with their category and contacts', async () => {
   expect(screen.getByText('jane@brightline.test')).toBeInTheDocument()
   expect(screen.getByText('No contacts yet')).toBeInTheDocument()
   expect(mockList).toHaveBeenCalledWith({ search: '', category: '', status: 'active', limit: 50, offset: 0 })
-  expect(screen.getByRole('link', { name: 'Vendors' })).toHaveAttribute('aria-current', 'page')
 })
 
 it('adds a vendor with typed contacts', async () => {

@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { listMembersAction } from "@/app/actions/organizationMembers";
 import { listTeamsAction } from "@/app/actions/teams";
-import TopHeader from "@/components/settings/TopHeaser";
 import { orgErrorMessage } from "../members/errorMessages";
 import { memberDisplayName } from "../members/orgAccess";
 import type { OrgMember, Team } from "../members/types";
@@ -59,10 +58,9 @@ export default function TeamsSettings() {
       return list.some((t) => t.id === team.id) ? list.map((t) => (t.id === team.id ? team : t)) : [...list, team];
     });
 
-  const header = <TopHeader />;
 
   if (accessError) {
-    return <div className="space-y-6 px-6 pb-8">{header}<InlineError onRetry={reloadAccess}>{accessError}</InlineError></div>;
+    return <div className="space-y-6"><InlineError onRetry={reloadAccess}>{accessError}</InlineError></div>;
   }
 
   const teamCard = (team: Team) => {
@@ -91,8 +89,7 @@ export default function TeamsSettings() {
   };
 
   return (
-    <div className="space-y-6 px-6 pb-8">
-      {header}
+    <div className="space-y-6">
       <section className={sectionClass} aria-labelledby="teams-title">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

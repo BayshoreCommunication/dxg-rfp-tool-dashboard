@@ -4,7 +4,6 @@ import { Building2, Lock, Pencil, Plus, RotateCcw, Search, Archive } from "lucid
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { listVendorCategoriesAction, listVendorsAction, restoreVendorAction } from "@/app/actions/vendorList";
-import TopHeader from "@/components/settings/TopHeaser";
 import {
   Badge,
   EmptyState,
@@ -229,8 +228,7 @@ export default function VendorListSettings({ canEdit: initialCanEdit }: Props) {
   };
 
   return (
-    <div className="space-y-6 px-6 pb-8">
-      <TopHeader />
+    <div className="space-y-6">
       <section className={sectionClass} aria-labelledby="vendor-list-title">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

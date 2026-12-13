@@ -1,7 +1,6 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import TopHeader from "@/components/settings/TopHeaser";
 import { useCallback, useEffect, useState } from "react";
 import {
   getOrganizationSecurityAction,
@@ -56,10 +55,7 @@ const SecuritySettings = () => {
   };
 
   return (
-    <div className="space-y-6 px-6 pb-10">
-      {/* The shared header gives the full page the same Settings tabs as the
-          other sections; inside the dialog it renders nothing. */}
-      <TopHeader />
+    <div className="space-y-6">
       <div>
         <h2 className="flex items-center gap-2 text-xl font-semibold leading-none text-[#222628] md:text-[26px]">
           <Lock size={22} className="text-[#218ccb]" aria-hidden="true" />

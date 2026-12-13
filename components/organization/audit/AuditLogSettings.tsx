@@ -1,11 +1,10 @@
 "use client";
 
 import { ArrowLeft, Download, ScrollText } from "lucide-react";
-import SettingsPanelLink from "@/components/settings/SettingsPanelLink";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "react-toastify";
 import { exportAuditLogAction, listAuditEventsAction } from "@/app/actions/auditLog";
-import TopHeader from "@/components/settings/TopHeaser";
 import { memberDisplayName } from "../members/orgAccess";
 import { Badge, EmptyState, InlineError, inputClass, labelClass, secondaryButtonClass, sectionClass, sectionTitleClass, Spinner, TableSkeleton } from "../members/ui";
 import {
@@ -153,11 +152,10 @@ export default function AuditLogSettings({ initialPage, initialError, options, m
   ) : null;
 
   return (
-    <div className="space-y-6 px-6 pb-8" data-testid="audit-log">
-      <TopHeader />
-      <SettingsPanelLink href="/settings/security" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
+    <div className="space-y-6" data-testid="audit-log">
+      <Link href="/settings/security" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
         <ArrowLeft size={12} aria-hidden="true" /> Security
-      </SettingsPanelLink>
+      </Link>
       <section className={sectionClass} aria-labelledby="audit-log-title">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
