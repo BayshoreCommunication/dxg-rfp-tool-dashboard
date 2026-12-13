@@ -289,7 +289,7 @@ export default function UsersSettings({ sessionRole = null }: Props) {
                 {access.canInvite
                   ? "As a Team Manager you can invite Planners and Viewers into the teams you manage."
                   : "Ask an Admin if you need someone added, or your role changed."}{" "}
-                <Link href="/settings/teams" className="inline-flex items-center gap-1 font-semibold text-[#218ccb] hover:underline">
+                <Link href="#teams" className="inline-flex items-center gap-1 font-semibold text-[#218ccb] hover:underline">
                   <Users size={13} aria-hidden="true" /> See teams
                 </Link>
               </p>

@@ -25,7 +25,7 @@ test.beforeEach(async ({}, testInfo) => {
   test.skip(testInfo.project.name.startsWith("mobile") && !testInfo.titlePath.includes("phone"), "desktop sidebar");
 });
 
-test("Settings is a set of pages with tabs, and Team & access holds members and teams", async ({ page }, testInfo) => {
+test("Settings is a set of pages with tabs, and Team & access is its own page", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await signInAs(page, "owner");
@@ -39,30 +39,43 @@ test("Settings is a set of pages with tabs, and Team & access holds members and 
   await expect(tabs.getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page");
   await page.screenshot({ path: testInfo.outputPath("settings-general.png"), fullPage: true });
 
-  await tabs.getByRole("link", { name: "Team & access" }).click();
-  await expect(page).toHaveURL(/\/settings\/users$/);
+  await expect(tabs.getByRole("link")).toHaveText(["General", "Security", "Vendors", "Templates", "Plan & billing"]);
+
+  // Team & access is its own Workspace page, not a Settings tab.
+  const workspace = sidebar.getByRole("group", { name: "Workspace" });
+  await workspace.getByRole("link", { name: "Team" }).click();
+  await expect(page).toHaveURL(/\/team$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Team & access" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Team");
+  await expect(page.getByRole("region", { name: "Team summary" })).toContainText("Active members");
   await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
   await expect(page.getByRole("table").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Teams", exact: true })).toBeVisible();
-  // The sidebar's Team row is the current one here; Settings is not.
-  const workspace = sidebar.getByRole("group", { name: "Workspace" });
+  await expect(page.getByRole("navigation", { name: "Settings sections" })).toHaveCount(0);
   await expect(workspace.getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "page");
   await expect(workspace.getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current", "page");
-  await page.screenshot({ path: testInfo.outputPath("settings-team-access.png"), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath("team-page.png"), fullPage: true });
+  const teamAxe = await new AxeBuilder({ page })
+    .include('nav[aria-label="Breadcrumb"]')
+    .include('section[aria-label="Team summary"]')
+    .withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(teamAxe.violations.filter((v) => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
 
-  // The old Teams address lands on Team & access.
-  await page.goto("/settings/teams");
-  await expect(page).toHaveURL(/\/settings\/users$/);
+  // The old Settings addresses for members and teams land on the Team page.
+  for (const old of ["/settings/users", "/settings/teams"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/team$/);
+  }
+
+  await page.goto("/settings");
   // A click before the reloaded page is interactive can be lost; wait for it to settle.
   await page.waitForLoadState("networkidle");
-  await expect(tabs.getByRole("link", { name: "Team & access" })).toHaveAttribute("aria-current", "page");
-
   await tabs.getByRole("link", { name: "Plan & billing" }).click();
   await expect(page).toHaveURL(/\/settings\/billing$/);
   await expect(page.getByRole("heading", { name: "Plan", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Included in your plan" })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Plan & billing" })).toHaveAttribute("aria-current", "page");
-  await expect(tabs.getByRole("link", { name: "Team & access" })).not.toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: "General" })).not.toHaveAttribute("aria-current", "page");
   await expect(workspace.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
   await page.screenshot({ path: testInfo.outputPath("settings-billing.png"), fullPage: true });
 
@@ -157,7 +170,7 @@ test("the sidebar groups Team and Settings under Workspace and shows the plan ca
     const sidebar = page.getByRole("complementary", { name: "Sidebar" });
 
     const workspace = sidebar.getByRole("group", { name: "Workspace" });
-    await expect(workspace.getByRole("link", { name: "Team" })).toHaveAttribute("href", "/settings/users");
+    await expect(workspace.getByRole("link", { name: "Team" })).toHaveAttribute("href", "/team");
     await expect(workspace.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
     await expect(sidebar.getByRole("group", { name: "Help" }).getByRole("link", { name: "Support" })).toBeVisible();
 
@@ -179,9 +192,9 @@ test("the sidebar groups Team and Settings under Workspace and shows the plan ca
     await sidebar.screenshot({ path: testInfo.outputPath("sidebar-collapsed.png") });
     await sidebar.getByRole("button", { name: "Expand sidebar" }).click();
 
-    // Team opens Team & access in Settings and is the highlighted row.
+    // Team opens the Team & access page and is the highlighted row.
     await workspace.getByRole("link", { name: "Team" }).click();
-    await expect(page).toHaveURL(/\/settings\/users$/);
+    await expect(page).toHaveURL(/\/team$/);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(workspace.getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "page");
     expect(errors).toEqual([]);

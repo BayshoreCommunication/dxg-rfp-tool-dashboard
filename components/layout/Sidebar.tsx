@@ -164,6 +164,15 @@ function AccountMenu({
           <div id={menuId} role="menu" aria-label="Account options">
             <div className="border-t border-slate-100 p-1.5">
               <Link
+                href="/team"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Users size={16} aria-hidden />
+                Team
+              </Link>
+              <Link
                 href="/settings"
                 role="menuitem"
                 onClick={() => setOpen(false)}
@@ -276,8 +285,8 @@ function SidebarSection({
   );
 }
 
-// Team covers the member and team pages of the Settings dialog; Settings is every other section.
-const TEAM_PATHS = ["/settings/users", "/settings/teams"];
+// Team is the Team & access page (members and teams); Settings is every /settings page.
+const TEAM_PATHS = ["/team"];
 const isTeamPath = (pathname: string) =>
   TEAM_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
@@ -472,7 +481,7 @@ const Sidebar = ({
   const avatarUrl = "/assets/logo/rfpilot-primary-logo.png"; // Replace with your actual logo URL or logic to fetch it
   const activePageTitle =
     navigationConfig.find((item) => isItemActive(item))?.title ??
-    (pathname.startsWith("/settings") ? "Settings" : "RFPilot");
+    (pathname.startsWith("/settings") ? "Settings" : isTeamPath(pathname) ? "Team" : "RFPilot");
 
   return (
     <>
@@ -550,7 +559,7 @@ const Sidebar = ({
 
           <SidebarSection label="Workspace" collapsed={collapsed}>
             <SidebarRow
-              href="/settings/users"
+              href="/team"
               icon={<Users aria-hidden />}
               label="Team"
               active={isTeamPath(pathname)}
@@ -562,7 +571,7 @@ const Sidebar = ({
               href="/settings"
               icon={<Settings aria-hidden />}
               label="Settings"
-              active={pathname.startsWith("/settings") && !isTeamPath(pathname)}
+              active={pathname === "/settings" || pathname.startsWith("/settings/")}
               badge={null}
               collapsed={collapsed}
               compact

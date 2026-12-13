@@ -1,5 +1,6 @@
 "use client";
 
+import WorkspacePageHeader from "@/components/layout/WorkspacePageHeader";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -14,7 +15,11 @@ export default function SettingsTabs() {
   // would override the dark: variants here.
   return (
     <header className="border-b border-slate-200 pb-5 dark:border-[#22343f]">
-      <h1 className="text-2xl font-extrabold tracking-tight text-[#0f172a] dark:text-white">Workspace settings</h1>
+      <WorkspacePageHeader
+        page="Settings"
+        title="Workspace settings"
+        description="Set your workspace's defaults, security and vendors, and see your plan."
+      />
       {/* Phones wrap the tabs onto a second line rather than hiding some behind a sideways scroll. */}
       <nav
         aria-label="Settings sections"
