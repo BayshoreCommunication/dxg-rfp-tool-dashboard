@@ -19,9 +19,9 @@ describe("SettingsTabs", () => {
     mockPathname = "/settings";
     renderAs(["owner"]);
     expect(screen.getByRole("heading", { level: 1, name: "Workspace settings" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent("WorkspaceSettings");
     expect(tabs().map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
       ["General", "/settings"],
-      ["Team & access", "/settings/users"],
       ["Security", "/settings/security"],
       ["Vendors", "/settings/vendors"],
       ["Templates", "/settings/templates"],
@@ -32,12 +32,10 @@ describe("SettingsTabs", () => {
 
   test("leaves out Vendors and Templates for a Viewer", () => {
     renderAs(["viewer"]);
-    expect(tabs().map((tab) => tab.textContent)).toEqual(["General", "Team & access", "Security", "Plan & billing"]);
+    expect(tabs().map((tab) => tab.textContent)).toEqual(["General", "Security", "Plan & billing"]);
   });
 
   test.each([
-    ["/settings/teams", "Team & access"],
-    ["/settings/users", "Team & access"],
     ["/settings/audit", "Security"],
     ["/settings/billing", "Plan & billing"],
   ])("marks the right tab on %s", (pathname, label) => {

@@ -292,7 +292,7 @@ export default function NotificationList({
                       )}
                     {notification.type === "access_request" && (
                       <Link
-                        href="/settings/users"
+                        href="/team"
                         onClick={(event) => event.stopPropagation()}
                         className="mt-2 inline-block text-xs font-bold text-[#0069a0] hover:underline"
                       >

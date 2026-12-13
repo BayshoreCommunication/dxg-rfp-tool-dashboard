@@ -145,7 +145,7 @@ describe("Sidebar AI Assistant launcher", () => {
     );
 
     const workspace = screen.getByRole("group", { name: "Workspace" });
-    expect(within(workspace).getByRole("link", { name: "Team" })).toHaveAttribute("href", "/settings/users");
+    expect(within(workspace).getByRole("link", { name: "Team" })).toHaveAttribute("href", "/team");
     expect(within(workspace).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
     const help = screen.getByRole("group", { name: "Help" });
     expect(within(help).getByRole("link", { name: "Support" })).toHaveAttribute("href", "/support");

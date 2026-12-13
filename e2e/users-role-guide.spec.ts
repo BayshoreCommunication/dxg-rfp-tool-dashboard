@@ -72,7 +72,7 @@ const checkGuide = async (page: Page, testInfo: TestInfo, guide: Locator, name: 
 
 const openGuide = async (page: Page, role: Role) => {
   await signInAs(page, role);
-  await page.goto("/settings/users");
+  await page.goto("/team");
   const guide = page.getByTestId("role-access-guide");
   await expect(guide).toBeVisible();
   await expect(guide.getByRole("heading", { name: "What each role can do" })).toBeVisible();
