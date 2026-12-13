@@ -188,6 +188,40 @@ describe("Sidebar AI Assistant launcher", () => {
     expect(screen.getByRole("button", { name: "Open account menu for Alex Morgan" })).toHaveTextContent("Owner");
   });
 
+  test("shows the plan card in the mobile account menu and closes the menu on Upgrade", async () => {
+    jest.mocked(getEntitlementsAction).mockResolvedValueOnce({
+      success: true,
+      message: "",
+      data: {
+        plan: "free_trial",
+        exempt: false,
+        rfps: { created: 2, limit: 2, remaining: 0, canCreate: false },
+        features: { vendorResponses: false, proposalIntelligence: false },
+      },
+    });
+    render(
+      <SettingsAccessProvider value={settingsAccessForRoles(["organization_admin"])}>
+        <Sidebar currentUser={{ name: "Alex Morgan", email: "alex@example.com" }} />
+      </SettingsAccessProvider>,
+    );
+    // Both the sidebar and the mobile menu read the same answer.
+    await screen.findByRole("region", { name: "Your plan" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open mobile account menu for Alex Morgan" }));
+    const panel = document.getElementById("mobile-account-menu-panel") as HTMLElement;
+    const card = within(panel).getByRole("region", { name: "Your plan" });
+    expect(card).toHaveTextContent("2 of 2 proposals used");
+    fireEvent.click(within(card).getByRole("link", { name: "Upgrade" }));
+    expect(document.getElementById("mobile-account-menu-panel")).toBeNull();
+  });
+
+  test("leaves the plan card out of the mobile account menu when the plan is unknown", () => {
+    render(<Sidebar currentUser={{ name: "Alex Morgan" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open mobile account menu for Alex Morgan" }));
+    const panel = document.getElementById("mobile-account-menu-panel") as HTMLElement;
+    expect(within(panel).queryByRole("region", { name: "Your plan" })).not.toBeInTheDocument();
+  });
+
   test("provides compact navigation controls for small screens", () => {
     render(<Sidebar onOpenAssistant={jest.fn()} />);
 
