@@ -9,7 +9,6 @@ import BrandingSettings from "./BrandingSettings";
 import OrganizationDetailsSettings from "./OrganizationDetailsSettings";
 import ProposalsSettings from "./ProposalsSettings";
 import SignaturesSettings from "./SignaturesSettings";
-import TopHeader from "./TopHeaser";
 
 export type BrandingSettingsForm = {
   brandName: string;
@@ -149,8 +148,7 @@ const SettingsDetials = () => {
   };
 
   return (
-    <div className="space-y-6 px-6">
-      <TopHeader />
+    <div className="space-y-6">
 
       <OrganizationDetailsSettings />
 

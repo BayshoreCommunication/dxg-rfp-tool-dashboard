@@ -4,8 +4,8 @@ import { expect as baseExpect, test, type Page } from "@playwright/test";
 // `next dev` compiles on demand, so give navigations more room than the suite's default.
 const expect = baseExpect.configure({ timeout: 45_000 });
 
-// The sidebar's Workspace and Help groups, the account card, and Settings as a dialog over the page
-// the member was on, against the stub backend (accounts from roleDashboardFixture.mjs).
+// The sidebar's Workspace and Help groups, the account card, and the Settings pages, against
+// the stub backend (accounts from roleDashboardFixture.mjs).
 
 const signInAs = async (page: Page, role: "owner" | "viewer") => {
   await page.goto("/sign-in");
@@ -16,13 +16,6 @@ const signInAs = async (page: Page, role: "owner" | "viewer") => {
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 60_000 });
 };
 
-// `next dev` compiles an intercepting route the first time it is asked for, and a soft navigation
-// that lands mid-compile falls back to the full page. Ask for the dialog route once up front
-// (the same request a client navigation makes) so the click below meets a compiled route.
-const warmDialogRoute = async (page: Page) => {
-  await page.request.get("/settings", { headers: { RSC: "1", "Next-Url": "/dashboard" }, timeout: 120_000 });
-};
-
 const STUB = `http://127.0.0.1:${process.env.ASSISTANT_E2E_BACKEND_PORT || 8011}`;
 
 test.beforeEach(async ({}, testInfo) => {
@@ -30,55 +23,60 @@ test.beforeEach(async ({}, testInfo) => {
   test.skip(testInfo.project.name.startsWith("mobile"), "desktop sidebar");
 });
 
-test("Settings opens as a dialog with a section list and closes back to the page", async ({ page }) => {
+test("Settings is a set of pages with tabs, and Team & access holds members and teams", async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await signInAs(page, "owner");
-  await warmDialogRoute(page);
   const sidebar = page.getByRole("complementary", { name: "Sidebar" });
-  await expect(sidebar.getByRole("link", { name: "Support" })).toBeVisible();
 
   await sidebar.getByRole("link", { name: "Settings" }).click();
-  const dialog = page.getByRole("dialog", { name: "Settings" });
-  await expect(dialog).toBeVisible();
   await expect(page).toHaveURL(/\/settings$/);
-  await page.screenshot({ path: process.env.SHOTS_DIR ? `${process.env.SHOTS_DIR}/settings-modal.png` : undefined });
+  await expect(page.getByRole("heading", { level: 1, name: "Workspace settings" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const tabs = page.getByRole("navigation", { name: "Settings sections" });
+  await expect(tabs.getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page");
+  await page.screenshot({ path: testInfo.outputPath("settings-general.png"), fullPage: true });
 
-  // Sections switch inside the dialog with no navigation: the address stays on /settings.
-  const sectionList = dialog.getByRole("navigation", { name: "Settings sections" });
-  const teamsTab = sectionList.getByRole("link", { name: "Teams" });
-  await teamsTab.click();
-  await expect(teamsTab).toHaveAttribute("aria-current", "page");
-  await expect(page).toHaveURL(/\/settings$/);
-  await expect(dialog.locator('[data-settings-section="/settings/teams"]')).toBeVisible();
+  await tabs.getByRole("link", { name: "Team & access" }).click();
+  await expect(page).toHaveURL(/\/settings\/users$/);
+  await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
+  await expect(page.getByRole("table").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Teams", exact: true })).toBeVisible();
+  // The sidebar's Team row is the current one here; Settings is not.
+  const workspace = sidebar.getByRole("group", { name: "Workspace" });
+  await expect(workspace.getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "page");
+  await expect(workspace.getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current", "page");
+  await page.screenshot({ path: testInfo.outputPath("settings-team-access.png"), fullPage: true });
 
-  // Going back to a section shows what it already loaded: the Users list is there at once.
-  await sectionList.getByRole("link", { name: "Users" }).click();
-  const usersSection = dialog.locator('[data-settings-section="/settings/users"]');
-  await expect(usersSection.getByRole("table")).toBeVisible();
-  await teamsTab.click();
-  await sectionList.getByRole("link", { name: "Users" }).click();
-  await expect(usersSection.getByRole("table")).toBeVisible({ timeout: 500 });
-  await page.screenshot({ path: process.env.SHOTS_DIR ? `${process.env.SHOTS_DIR}/settings-modal-users.png` : undefined });
-  if (process.env.SHOTS_DIR) {
-    await page.evaluate(() => document.documentElement.classList.remove("dark"));
-    await page.screenshot({ path: `${process.env.SHOTS_DIR}/settings-modal-users-light.png` });
-    await page.evaluate(() => document.documentElement.classList.add("dark"));
-  }
-
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(/\/dashboard$/);
-
-  // Reopening shows what the dialog already loaded: no skeleton, the Users list is there at once.
-  await sidebar.getByRole("link", { name: "Settings" }).click();
-  await expect(dialog).toBeVisible();
-  await sectionList.getByRole("link", { name: "Users" }).click();
-  await expect(usersSection.getByRole("table")).toBeVisible({ timeout: 500 });
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-
-  // A direct visit still renders the full page, with no dialog.
+  // The old Teams address lands on Team & access.
   await page.goto("/settings/teams");
-  await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/settings\/users$/);
+  // A click before the reloaded page is interactive can be lost; wait for it to settle.
+  await page.waitForLoadState("networkidle");
+  await expect(tabs.getByRole("link", { name: "Team & access" })).toHaveAttribute("aria-current", "page");
+
+  await tabs.getByRole("link", { name: "Plan & billing" }).click();
+  await expect(page).toHaveURL(/\/settings\/billing$/);
+  await expect(page.getByRole("heading", { name: "Plan", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Included in your plan" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Plan & billing" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: "Team & access" })).not.toHaveAttribute("aria-current", "page");
+  await expect(workspace.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+  await page.screenshot({ path: testInfo.outputPath("settings-billing.png"), fullPage: true });
+
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");
+    // Let the colour transitions finish before measuring contrast.
+    await page.waitForTimeout(400);
+    // The new pieces only: the existing sections have their own specs and accessibility checks.
+    const axe = await new AxeBuilder({ page })
+      .include('nav[aria-label="Settings sections"]')
+      .include('section[aria-labelledby="plan-title"]')
+      .include('section[aria-labelledby="plan-features-title"]')
+      .withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(axe.violations.filter((v) => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
+  }
+  expect(errors).toEqual([]);
 });
 
 test("the account card has notifications, the theme switch and sign out, and the sidebar collapses to icons", async ({ page }) => {
@@ -88,7 +86,7 @@ test("the account card has notifications, the theme switch and sign out, and the
   const menu = page.getByRole("menu", { name: "Account options" });
   await expect(menu.getByRole("menuitem", { name: "Notifications" })).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
-  // Organization pages live in the Settings dialog only.
+  // Organization pages live in Settings only.
   await expect(menu.getByRole("menuitem", { name: "Users" })).toHaveCount(0);
   await expect(menu.getByRole("menuitem", { name: "Account details" })).toHaveCount(0);
 
@@ -179,11 +177,10 @@ test("the sidebar groups Team and Settings under Workspace and shows the plan ca
     await sidebar.screenshot({ path: testInfo.outputPath("sidebar-collapsed.png") });
     await sidebar.getByRole("button", { name: "Expand sidebar" }).click();
 
-    // Team opens the Settings dialog at Users and is the highlighted row.
-    await warmDialogRoute(page);
+    // Team opens Team & access in Settings and is the highlighted row.
     await workspace.getByRole("link", { name: "Team" }).click();
-    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
     await expect(page).toHaveURL(/\/settings\/users$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(workspace.getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "page");
     expect(errors).toEqual([]);
   } finally {

@@ -4,7 +4,6 @@ import { Archive, LayoutTemplate, Lock, Pencil, RotateCcw, Search, Share2, Undo2
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { listTemplatesAction, publishTemplateAction, restoreTemplateAction, unpublishTemplateAction } from "@/app/actions/proposalTemplates";
-import TopHeader from "@/components/settings/TopHeaser";
 import {
   Badge,
   EmptyState,
@@ -191,8 +190,7 @@ export default function TemplateListSettings({ access: initialAccess }: Props) {
   };
 
   return (
-    <div className="space-y-6 px-6 pb-8">
-      <TopHeader />
+    <div className="space-y-6">
       <section className={sectionClass} aria-labelledby="template-list-title">
         <div>
           <h2 id="template-list-title" className={sectionTitleClass}>Proposal templates</h2>

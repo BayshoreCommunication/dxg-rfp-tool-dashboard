@@ -7,7 +7,6 @@ import { toast } from "react-toastify";
 import { listMembersAction, reactivateMemberAction } from "@/app/actions/organizationMembers";
 import { listTeamsAction } from "@/app/actions/teams";
 import GlobalSelect from "@/components/shared/GlobalSelect";
-import TopHeader from "@/components/settings/TopHeaser";
 import AccessRequestsSection from "../accessRequests/AccessRequestsSection";
 import InvitationsSection from "../invitations/InvitationsSection";
 import InviteDialog from "../invitations/InviteDialog";
@@ -106,12 +105,10 @@ export default function UsersSettings({ sessionRole = null }: Props) {
     else setDialog({ kind: action, member });
   };
 
-  const header = <TopHeader />;
 
   if (accessError) {
     return (
-      <div className="space-y-6 px-6 pb-8">
-        {header}
+      <div className="space-y-6">
         <InlineError onRetry={reloadAccess}>{accessError}</InlineError>
       </div>
     );
@@ -119,16 +116,14 @@ export default function UsersSettings({ sessionRole = null }: Props) {
 
   if (!access) {
     return (
-      <div className="space-y-6 px-6 pb-8">
-        {header}
+      <div className="space-y-6">
         <div className={sectionClass}><TableSkeleton rows={5} /></div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 px-6 pb-8">
-      {header}
+    <div className="space-y-6">
 
       {/* ORG-306: sign-ups on the organization's verified domain asking to join. */}
       {access.canManageMembers && <AccessRequestsSection teams={teams} onInvited={() => void pending.load()} />}

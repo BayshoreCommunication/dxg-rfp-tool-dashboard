@@ -24,10 +24,6 @@ jest.mock('./SignaturesSettings', () => ({
   default: () => <div data-testid="signatures-settings" />,
 }))
 
-jest.mock('./TopHeaser', () => ({
-  __esModule: true,
-  default: () => <div data-testid="top-header" />,
-}))
 
 const mockGetSettings = jest.fn()
 const mockUpdateSettings = jest.fn()
@@ -111,7 +107,6 @@ describe('SettingsDetials — content', () => {
     await waitFor(() => screen.getByTestId('branding-settings'), LOAD_TIMEOUT)
     expect(screen.getByTestId('proposals-settings')).toBeInTheDocument()
     expect(screen.getByTestId('signatures-settings')).toBeInTheDocument()
-    expect(screen.getByTestId('top-header')).toBeInTheDocument()
   })
 
   it('renders the Update Settings button enabled after load', async () => {

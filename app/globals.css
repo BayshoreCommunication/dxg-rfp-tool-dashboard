@@ -188,39 +188,23 @@ body {
   color: #0786cf !important;
 }
 
-/* Settings dialog (components/settings/SettingsModal.tsx). The settings screens are built as
-   bordered full-page cards with large titles; inside the dialog they become the quiet grey
-   panels of its design. Matched on the shared card classes (sectionClass in
-   components/organization/members/ui.tsx and its copies in components/settings), so the full
-   /settings pages are unchanged. */
-.settings-dialog-body [data-settings-section] > [class~="px-6"] {
-  padding-left: 0;
-  padding-right: 0;
-}
-
-.settings-dialog-body :is(section, div)[class~="border-[#e4e4e4]"][class~="py-6"] {
-  border-color: transparent;
-  border-radius: 16px;
-  background-color: #f6f6f7;
+/* Settings pages (app/(page)/settings/layout.tsx). The settings screens are built as bordered
+   cards with large titles; under the settings layout they become the quieter white cards of
+   the settings design. Matched on the shared card classes (sectionClass in
+   components/organization/members/ui.tsx and its copies in components/settings). */
+.settings-page :is(section, div)[class~="border-[#e4e4e4]"][class~="py-6"] {
+  border-color: #e2e8f0;
+  border-radius: 14px;
   padding: 20px 22px;
 }
 
-.settings-dialog-body :is(h2, h3)[class~="md:text-[26px]"] {
+.settings-page :is(h2, h3)[class~="md:text-[26px]"] {
   font-size: 16px;
   line-height: 1.35;
 }
 
-.settings-dialog-body [class~="animate-pulse"][class~="bg-slate-100"] {
-  background-color: #e8e9ec;
-}
-
-/* Dark: one step up from the dialog's own #0d1d28 surface. */
-.dark .settings-dialog-body :is(section, div)[class~="border-[#e4e4e4]"][class~="py-6"] {
-  background-color: #12242f;
-}
-
-.dark .settings-dialog-body [class~="animate-pulse"][class~="bg-slate-100"] {
-  background-color: #1b2d3a;
+.dark .settings-page :is(section, div)[class~="border-[#e4e4e4]"][class~="py-6"] {
+  border-color: #22343f;
 }
 
 html,

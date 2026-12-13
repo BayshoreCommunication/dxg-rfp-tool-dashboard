@@ -1,8 +1,6 @@
-import TeamsSettings from "@/components/organization/teams/TeamsSettings";
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Teams" };
-
+// Teams now sit under Team & access, below the members. Old links and bookmarks land there.
 export default function SettingsTeamsPage() {
-  return <TeamsSettings />;
+  redirect("/settings/users");
 }

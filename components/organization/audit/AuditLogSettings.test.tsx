@@ -13,7 +13,6 @@ jest.mock("next/link", () => ({
   __esModule: true,
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
-jest.mock("@/components/settings/TopHeaser", () => ({ __esModule: true, default: () => <div>settings header</div> }));
 const mockToast = { error: jest.fn(), success: jest.fn(), warn: jest.fn(), info: jest.fn() };
 jest.mock("react-toastify", () => ({ toast: { error: (...a: unknown[]) => mockToast.error(...a), success: (...a: unknown[]) => mockToast.success(...a), warn: (...a: unknown[]) => mockToast.warn(...a), info: (...a: unknown[]) => mockToast.info(...a) } }));
 

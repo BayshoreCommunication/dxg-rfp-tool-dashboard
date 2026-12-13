@@ -46,12 +46,11 @@ beforeEach(() => {
   mockList.mockResolvedValue(page([template(), draft, mine]))
 })
 
-it('lists templates with their scope and state, under the Templates tab', async () => {
+it('lists templates with their scope and state', async () => {
   // The layout tells the tab strip which sections this member has.
   render(<SettingsAccessProvider value={settingsAccessForRoles(['owner'])}><TemplateListSettings access={OWNER} /></SettingsAccessProvider>)
   expect(await screen.findByText('Annual kickoff')).toBeInTheDocument()
   expect(mockList).toHaveBeenCalledWith({ search: '', scope: 'all', status: 'active', limit: 50, offset: 0 })
-  expect(screen.getByRole('link', { name: 'Templates' })).toHaveAttribute('aria-current', 'page')
   expect(within(section()).getByText('Published')).toBeInTheDocument()
   expect(within(section()).getByText('Not published')).toBeInTheDocument()
   expect(within(section()).getByText('Personal')).toBeInTheDocument()

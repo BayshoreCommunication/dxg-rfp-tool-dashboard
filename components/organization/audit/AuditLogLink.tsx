@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, ScrollText } from "lucide-react";
-import SettingsPanelLink from "@/components/settings/SettingsPanelLink";
+import Link from "next/link";
 
 // ORG-407: the way in to /settings/audit. Rendered only where the member is already known to be
 // an Owner or Admin (the organization block of the Security page).
@@ -18,12 +18,12 @@ export default function AuditLogLink() {
             See who signed in and what changed in your organization. Filter it and export it as CSV.
           </p>
         </div>
-        <SettingsPanelLink
+        <Link
           href="/settings/audit"
           className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#e4e4e4] bg-white px-4 py-2 text-[13px] font-semibold text-[#222628] transition hover:bg-[#f5f6f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
         >
           Open audit log <ChevronRight size={14} aria-hidden="true" />
-        </SettingsPanelLink>
+        </Link>
       </div>
     </section>
   );
