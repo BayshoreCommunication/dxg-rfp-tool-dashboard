@@ -1,7 +1,9 @@
 "use client";
 
 import { Archive, LayoutTemplate, Lock, Pencil, RotateCcw, Search, Share2, Undo2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { queryKeys } from "@/lib/queries/actionQuery";
 import { toast } from "react-toastify";
 import { listTemplatesAction, publishTemplateAction, restoreTemplateAction, unpublishTemplateAction } from "@/app/actions/proposalTemplates";
 import {
@@ -57,11 +59,14 @@ export default function TemplateListSettings({ access: initialAccess }: Props) {
   const [search, setSearch] = useState("");
   const [scope, setScope] = useState<TemplateListScope>("all");
   const [status, setStatus] = useState<StatusFilter>("active");
-  const [templates, setTemplates] = useState<RfpTemplate[] | null>(null);
-  const [total, setTotal] = useState(0);
+  // A revisit starts from the last default list in the query cache and refreshes it as before.
+  const queryClient = useQueryClient();
+  const [cached] = useState(() => queryClient.getQueryData<{ items: RfpTemplate[]; total: number }>(queryKeys.templateList));
+  const [templates, setTemplates] = useState<RfpTemplate[] | null>(cached?.items ?? null);
+  const [total, setTotal] = useState(cached?.total ?? 0);
   const [loadError, setLoadError] = useState<string | null>(null);
   // The filters the rows on screen were loaded for; while they differ the rows are stale.
-  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [loadedFor, setLoadedFor] = useState<string | null>(cached ? JSON.stringify(["", "all", "active"]) : null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -83,14 +88,18 @@ export default function TemplateListSettings({ access: initialAccess }: Props) {
       setTotal(page.total);
       setLoadError(null);
       setLoadedFor(JSON.stringify([search, scope, status]));
+      if (offset === 0 && search === "" && scope === "all" && status === "active") {
+        queryClient.setQueryData(queryKeys.templateList, { items: page.items, total: page.total });
+      }
     } else if (offset > 0) {
       // The rows already on screen stay; only the next page is missing.
       toast.error(templateErrorMessage(result, "More templates couldn't be loaded. Try again."));
     } else {
       setTemplates(null);
+      queryClient.removeQueries({ queryKey: queryKeys.templateList, exact: true });
       setLoadError(isRoleRefusal(result) ? TEMPLATES_HIDDEN_MESSAGE : templateErrorMessage(result, "Your templates couldn't be loaded. Reload the page to try again."));
     }
-  }, [search, scope, status]);
+  }, [search, scope, status, queryClient]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

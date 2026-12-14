@@ -1,6 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import type { Entitlements } from "@/lib/entitlements/entitlements";
-import TeamSummary from "./TeamSummary";
+import { teamFigures, TeamSummaryView } from "./TeamSummary";
+
+jest.mock("@/app/actions/entitlements", () => ({ getEntitlementsAction: jest.fn() }));
+jest.mock("@/app/actions/invitations", () => ({ listInvitationsAction: jest.fn() }));
+jest.mock("@/app/actions/organizationMembers", () => ({ listMembersAction: jest.fn(), getOrganizationAccessAction: jest.fn() }));
+
+const TeamSummary = (props: Parameters<typeof teamFigures>[0]) => <TeamSummaryView figures={teamFigures(props)} />;
 
 const freeTrial: Entitlements = {
   plan: "free_trial",

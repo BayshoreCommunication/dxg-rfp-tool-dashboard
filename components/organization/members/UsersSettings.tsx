@@ -2,7 +2,7 @@
 
 import { Lock, Mail, MailPlus, Search, UserRound, Users } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { listMembersAction, reactivateMemberAction } from "@/app/actions/organizationMembers";
 import { listTeamsAction } from "@/app/actions/teams";
@@ -33,6 +33,7 @@ import {
   TableSkeleton,
 } from "./ui";
 import { useOrgAccess } from "./useOrgAccess";
+import { queryKeys, useActionQuery } from "@/lib/queries/actionQuery";
 
 const STATUS_TONES: Record<string, "emerald" | "slate" | "amber" | "rose"> = {
   active: "emerald",
@@ -49,42 +50,28 @@ type Props = {
 
 export default function UsersSettings({ sessionRole = null }: Props) {
   const { access, error: accessError, reload: reloadAccess } = useOrgAccess();
-  const [members, setMembers] = useState<OrgMember[] | null>(null);
-  const [teams, setTeams] = useState<Team[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [dialog, setDialog] = useState<{ kind: MemberDialogKind; member: OrgMember } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
   const [inviteOpen, setInviteOpen] = useState(false);
   // Owners and Admins see pending invitations as "Invited" rows in this table.
   const pending = useInvitations({ enabled: Boolean(access?.canManageMembers) });
+  // Cached with the Team page summary and the Teams section: a revisit shows the last list at once.
+  const membersQuery = useActionQuery<OrgMember[]>(queryKeys.members, () => listMembersAction(), "Members couldn't be loaded.", {
+    enabled: Boolean(access?.canManageMembers),
+  });
+  const teamsQuery = useActionQuery<Team[]>(queryKeys.teams, () => listTeamsAction(), "Teams couldn't be loaded.", {
+    enabled: Boolean(access?.canInvite),
+  });
+  const members = membersQuery.data ?? null;
+  const loadError = membersQuery.error;
+  // "Last active" is measured from when the list was read (rows only show once it has been).
+  const now = membersQuery.query.dataUpdatedAt;
+  const teams = useMemo(() => teamsQuery.data ?? [], [teamsQuery.data]);
   const teamNames = useMemo(() => new Map(teams.map((team) => [team.id, team.name])), [teams]);
-
-  const refreshMembers = useCallback(async (): Promise<OrgMember[]> => {
-    const result = await listMembersAction();
-    if (result.success) {
-      setMembers(result.data ?? []);
-      setLoadError(null);
-      setNow(Date.now());
-      return result.data ?? [];
-    }
-    setLoadError(orgErrorMessage(result, "Members couldn't be loaded."));
-    return [];
-  }, []);
-
-  const refreshTeams = useCallback(async () => {
-    const result = await listTeamsAction();
-    if (result.success) setTeams(result.data ?? []);
-  }, []);
-
-  useEffect(() => {
-    if (!access) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (access.canManageMembers) void refreshMembers();
-    if (access.canInvite) void refreshTeams();
-  }, [access, refreshMembers, refreshTeams]);
+  const { refresh: refreshMembersQuery } = membersQuery;
+  const refreshMembers = useCallback(async (): Promise<OrgMember[]> => (await refreshMembersQuery()) ?? [], [refreshMembersQuery]);
 
   const visible = useMemo(() => filterMembers(members ?? [], query, roleFilter, statusFilter), [members, query, roleFilter, statusFilter]);
   const visibleInvites = useMemo(

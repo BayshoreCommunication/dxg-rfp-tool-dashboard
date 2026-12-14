@@ -1,38 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { getOrganizationAccessAction } from "@/app/actions/organizationMembers";
-import { orgErrorMessage } from "./errorMessages";
+import { queryKeys, useActionQuery } from "@/lib/queries/actionQuery";
 import type { OrgAccess } from "./types";
-import { settleAction } from "@/lib/settleAction";
 
-// The signed-in user's organization role, worked out once per screen; reload() after an
+// The signed-in user's organization role, cached for every section that asks; reload() after an
 // ownership transfer changes it.
 export const useOrgAccess = () => {
-  const [access, setAccess] = useState<OrgAccess | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
-
-  useEffect(() => {
-    let mounted = true;
-    settleAction(() => getOrganizationAccessAction(), "We couldn't load your organization. Try again.").then((result) => {
-      if (!mounted) return;
-      if (result.success && result.data) {
-        setAccess(result.data);
-        setError(null);
-      } else {
-        setError(orgErrorMessage(result, "We couldn't load your organization. Try again."));
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [version]);
-
-  // Clearing the error first puts the screen back to its loading state while the read runs.
+  const client = useQueryClient();
+  const { data, error } = useActionQuery<OrgAccess>(
+    queryKeys.orgAccess,
+    () => getOrganizationAccessAction(),
+    "We couldn't load your organization. Try again.",
+  );
+  // Resetting drops the cached role, so the screen goes back to its loading state while it reads again.
   const reload = useCallback(() => {
-    setError(null);
-    setVersion((value) => value + 1);
-  }, []);
-  return { access, error, reload };
+    void client.resetQueries({ queryKey: queryKeys.orgAccess, exact: true });
+  }, [client]);
+  return { access: data ?? null, error, reload };
 };

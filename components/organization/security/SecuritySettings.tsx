@@ -1,7 +1,8 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { queryKeys, useActionQuery } from "@/lib/queries/actionQuery";
 import {
   getOrganizationSecurityAction,
   getTwoFactorStatusAction,
@@ -14,40 +15,38 @@ import SingleSignOnSection from "./SingleSignOnCard";
 import { securityErrorMessage } from "./securityMessages";
 import TwoFactorCard from "./TwoFactorCard";
 import AuditLogLink from "../audit/AuditLogLink";
-import { settleAction } from "@/lib/settleAction";
 import { RetryButton } from "../members/ui";
 
 type OrgAccess = { state: "loading" } | { state: "denied" } | { state: "error"; message: string } | { state: "ok"; settings: OrganizationSecurity };
 
 const SecuritySettings = () => {
-  const [status, setStatus] = useState<TwoFactorStatus | null>(null);
-  const [statusError, setStatusError] = useState<string | null>(null);
-  const [org, setOrg] = useState<OrgAccess>({ state: "loading" });
   const [startSignal, setStartSignal] = useState(0);
-
-  const loadStatus = useCallback(async () => {
-    const res = await settleAction(() => getTwoFactorStatusAction(), "Two-factor status couldn't be loaded.");
-    if (res.success && res.data) {
-      setStatus(res.data);
-      setStatusError(null);
-    } else {
-      setStatusError(securityErrorMessage(res.code, "enrol", res.status));
-    }
-  }, []);
-
-  const loadOrg = useCallback(async () => {
-    const res = await settleAction(() => getOrganizationSecurityAction(), "Security settings couldn't be loaded.");
-    if (res.success && res.data) setOrg({ state: "ok", settings: res.data });
-    // organization:manage refuses everyone but Owners and Admins.
-    else if (res.status === 403 || res.status === 401) setOrg({ state: "denied" });
-    else setOrg({ state: "error", message: securityErrorMessage(res.code, "orgSecurity", res.status) });
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadStatus();
-    void loadOrg();
-  }, [loadStatus, loadOrg]);
+  // Both reads are cached: a revisit shows the last status and rules at once while they refresh.
+  const statusQuery = useActionQuery<TwoFactorStatus | null>(
+    queryKeys.twoFactor,
+    () => getTwoFactorStatusAction(),
+    "Two-factor status couldn't be loaded.",
+    { messageFor: (res) => securityErrorMessage(res.code, "enrol", res.status) },
+  );
+  const status = statusQuery.data ?? null;
+  const statusError = statusQuery.error;
+  const loadStatus = statusQuery.refresh;
+  const orgQuery = useActionQuery<OrganizationSecurity | null>(
+    queryKeys.organizationSecurity,
+    () => getOrganizationSecurityAction(),
+    "Security settings couldn't be loaded.",
+    { messageFor: (res) => securityErrorMessage(res.code, "orgSecurity", res.status) },
+  );
+  const loadOrg = orgQuery.refresh;
+  const orgFailure = orgQuery.query.error?.result;
+  const org: OrgAccess = orgQuery.data
+    ? { state: "ok", settings: orgQuery.data }
+    : orgFailure
+      ? // organization:manage refuses everyone but Owners and Admins.
+        orgFailure.status === 403 || orgFailure.status === 401
+        ? { state: "denied" }
+        : { state: "error", message: orgQuery.query.error?.message ?? "" }
+      : { state: "loading" };
 
   const refresh = () => {
     void loadStatus();
@@ -86,7 +85,7 @@ const SecuritySettings = () => {
           <OrganizationSecurityCard
             settings={org.settings}
             myTwoFactorEnabled={Boolean(status?.enabled)}
-            onSettingsChanged={(settings) => setOrg({ state: "ok", settings })}
+            onSettingsChanged={(settings) => orgQuery.setData(settings)}
             onSetUpMyTwoFactor={() => setStartSignal((n) => n + 1)}
           />
           <DomainsCard />

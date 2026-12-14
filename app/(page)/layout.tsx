@@ -1,6 +1,7 @@
 import { getAssistantAccessAction } from "@/app/actions/aiAssistant";
 import { auth } from "@/auth";
 import PostSignInNotice from "@/components/auth/PostSignInNotice";
+import QueryProvider from "@/components/providers/QueryProvider";
 import { SettingsAccessProvider } from "@/components/settings/SettingsAccessContext";
 import { settingsAccessForRoles } from "@/components/settings/settingsAccess";
 import LayoutWrapper from "@/components/layout/LayoutWrapper";
@@ -56,6 +57,8 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <ToastProvider>
+          {/* Keyed by member so another sign-in in this browser starts with an empty cache. */}
+          <QueryProvider key={identity.userId ?? "signed-out"}>
           <SettingsAccessProvider value={settingsAccess}>
             <PostSignInNotice />
             <LayoutWrapper
@@ -72,6 +75,7 @@ export default async function RootLayout({
               {children}
             </LayoutWrapper>
           </SettingsAccessProvider>
+          </QueryProvider>
         </ToastProvider>
         <Analytics />
         <SpeedInsights />

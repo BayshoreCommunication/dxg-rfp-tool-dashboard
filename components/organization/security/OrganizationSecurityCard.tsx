@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { queryKeys, useActionQuery } from "@/lib/queries/actionQuery";
+import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import {
   listSecurityMembersAction,
@@ -22,7 +23,6 @@ import {
   primaryButtonStyle,
   secondaryButtonClass,
 } from "./ui";
-import { settleAction } from "@/lib/settleAction";
 
 type Props = {
   settings: OrganizationSecurity;
@@ -151,32 +151,27 @@ const OrganizationSecurityCard = ({ settings, myTwoFactorEnabled, onSettingsChan
   );
 };
 
+const NO_ONE = { userId: null, role: null };
+
 /* No per-member 2FA status endpoint exists, so the reset works from a member picker. */
 const MemberResetPanel = () => {
-  const [members, setMembers] = useState<SecurityMember[] | null>(null);
-  const [me, setMe] = useState<{ userId: string | null; role: string | null }>({ userId: null, role: null });
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // Cached: a revisit shows the last list at once while it refreshes in the background.
+  const membersQuery = useActionQuery<{ members: SecurityMember[]; me: { userId: string | null; role: string | null } }>(
+    queryKeys.securityMembers,
+    () => listSecurityMembersAction(),
+    "Couldn't load your organization's members.",
+    { messageFor: () => "Couldn't load your organization's members." },
+  );
+  const loadError = membersQuery.error;
+  // A failed read shows an empty picker under the error, as before.
+  const members = useMemo(() => membersQuery.data?.members ?? (loadError ? [] : null), [membersQuery.data, loadError]);
+  const me = membersQuery.data?.me ?? NO_ONE;
   const [selected, setSelected] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const res = await settleAction(() => listSecurityMembersAction(), "Couldn't load your organization's members.");
-    if (res.success && res.data) {
-      setMembers(res.data.members);
-      setMe(res.data.me);
-      setLoadError(null);
-    } else {
-      setMembers([]);
-      setLoadError("Couldn't load your organization's members.");
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+  const load = membersQuery.refresh;
 
   const options = useMemo(() => (members ?? []).filter((m) => m.userId !== me.userId), [members, me.userId]);
   const target = options.find((m) => m.userId === selected) ?? null;

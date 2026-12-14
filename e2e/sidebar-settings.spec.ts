@@ -61,6 +61,17 @@ test("Settings is a set of pages with tabs, and Team & access is its own page", 
     .withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(teamAxe.violations.filter((v) => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
 
+  // A revisit shows the cached lists at once: the table and teams are there with no loading
+  // placeholders, while React Query refreshes them in the background.
+  await sidebar.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await workspace.getByRole("link", { name: "Team" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Team & access" })).toBeVisible();
+  // Counted once, as soon as the page shows: a first visit would still be on its placeholders here.
+  expect(await page.locator(".animate-pulse").count()).toBe(0);
+  await expect(page.getByRole("table").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Corporate Events/ })).toBeVisible();
+
   // The old Settings addresses for members and teams land on the Team page.
   for (const old of ["/settings/users", "/settings/teams"]) {
     await page.goto(old);
