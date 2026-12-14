@@ -1,6 +1,7 @@
 "use client";
 
 import { Archive, CopyPlus, Eye, Pencil } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -10,11 +11,12 @@ import ProposalDeletionDialog from "@/components/proposals/ProposalDeletionDialo
 import SaveCopyModal, { type CopyOverrides } from "@/components/proposals/SaveCopyModal";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { PLAN_LIMIT_REACHED, rfpLimitMessage, rfpUsageLabel, type RfpUsage } from "@/lib/entitlements/entitlements";
+import { queryKeys } from "@/lib/queries/actionQuery";
 import { hasRowActions, type RowActions } from "./rfpDashboardModel";
 
 // The "more" menu on a dashboard row: Edit, Duplicate, Archive. It calls the same server
 // actions, the same copy dialog and the same archive confirmation as the proposal list, and
-// then asks the server for the list again; nothing about the list is kept here. Only the
+// then asks for the list again (the page and the cached dashboard); nothing about the list is kept here. Only the
 // actions the row allows are shown (rowActionsFor), and the backend checks each one again.
 
 export type ProposalRowActionsProps = {
@@ -32,6 +34,12 @@ const dayOf = (value: string | null): string => (value && /^\d{4}-\d{2}-\d{2}/.t
 
 export default function ProposalRowActions({ proposal, actions, editHref, viewHref, usage }: ProposalRowActionsProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  // The dashboard list lives in the browser's query cache: read it again along with the page.
+  const reloadList = () => {
+    router.refresh();
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+  };
   const [copying, setCopying] = useState(false);
   const [savingCopy, setSavingCopy] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -59,12 +67,12 @@ export default function ProposalRowActions({ proposal, actions, editHref, viewHr
       if (result.success) {
         toast.success("Copy saved. Find it under the Saved tab in Proposals.");
         setCopying(false);
-        router.refresh();
+        reloadList();
       } else if (result.code === PLAN_LIMIT_REACHED) {
         // The plan's limit is a plan state, not a failure (ORG-602).
         toast.info(result.message || "Your plan's proposal limit is reached. Contact us to upgrade.");
         setCopying(false);
-        router.refresh();
+        reloadList();
       } else {
         toast.error(result.message || "We couldn't save the copy. Try again.");
       }
@@ -88,7 +96,7 @@ export default function ProposalRowActions({ proposal, actions, editHref, viewHr
       }
       setArchiving(false);
       toast.success("Proposal moved to archive.");
-      router.refresh();
+      reloadList();
     } catch {
       setArchiveError("We couldn't archive this proposal. Try again.");
     } finally {

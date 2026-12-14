@@ -169,6 +169,35 @@ test("the account card has notifications, the theme switch and sign out, and the
   await expect(sidebar).toHaveAttribute("data-collapsed", "true");
 });
 
+test("Dashboard and Proposals show the last data at once on a revisit", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await signInAs(page, "owner");
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  // The loading placeholders on both pages (the header's live dot also pulses, so match the grey blocks).
+  const placeholders = page.locator('main [class*="bg-slate-100"].animate-pulse');
+
+  await expect(page.getByRole("heading", { name: "Your totals" })).toBeVisible();
+  await sidebar.getByRole("link", { name: "Proposals", exact: true }).click();
+  await expect(page).toHaveURL(/\/proposals$/);
+  await expect(placeholders).toHaveCount(0);
+
+  // Back to the Dashboard: the cached dashboard shows at once while it is read again.
+  await sidebar.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  // Counted once, as soon as the page shows: a first visit would still be on its skeleton here.
+  expect(await placeholders.count()).toBe(0);
+  await expect(page.getByRole("heading", { name: "Your totals" })).toBeVisible();
+
+  // And back to Proposals: the cached list shows at once.
+  await sidebar.getByRole("link", { name: "Proposals", exact: true }).click();
+  await expect(page).toHaveURL(/\/proposals$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Proposals" })).toBeVisible();
+  expect(await placeholders.count()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test("the sidebar groups Team and Settings under Workspace and shows the plan card", async ({ page, request }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

@@ -35,7 +35,9 @@ import SaveCopyModal from "./SaveCopyModal";
 import ProposalDeletionDialog, { type ProposalDeletionMode } from "./ProposalDeletionDialog";
 import Link from "next/link";
 import StarterLinks from "./StarterLinks";
+import { useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { queryKeys } from "@/lib/queries/actionQuery";
 import { toast } from "react-toastify";
 import {
   buildProposalViewShareUrl,
@@ -132,8 +134,17 @@ export default function ProposalTableList({
   rfpUsage = null,
   readOnly = false,
 }: ProposalTableListProps) {
-  const [proposals, setProposals] = useState<ProposalListItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  // A revisit starts from the last unfiltered first page in the browser's query cache and reads
+  // it again as before, so the list shows at once instead of the loading rows.
+  const queryClient = useQueryClient();
+  const [cached] = useState(() =>
+    activeFilter === "all" && searchValue.trim() === ""
+      ? queryClient.getQueryData<{ items: ProposalListItem[]; pagination: ProposalPagination }>(queryKeys.proposalList)
+      : undefined,
+  );
+  const [proposals, setProposals] = useState<ProposalListItem[]>(cached?.items ?? []);
+  const [loading, setLoading] = useState(!cached);
+  const quietFirstRead = useRef(Boolean(cached));
   const [loadedFilter, setLoadedFilter] = useState(activeFilter);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -160,12 +171,14 @@ export default function ProposalTableList({
   }, []);
   const [copyingLinkId, setCopyingLinkId] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
-  const [pagination, setPagination] = useState<ProposalPagination>({
-    page: 1,
-    limit: PER_PAGE,
-    total: 0,
-    totalPages: 1,
-  });
+  const [pagination, setPagination] = useState<ProposalPagination>(
+    cached?.pagination ?? {
+      page: 1,
+      limit: PER_PAGE,
+      total: 0,
+      totalPages: 1,
+    },
+  );
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState("");
   const [retryTick, setRetryTick] = useState(0);
@@ -257,8 +270,10 @@ export default function ProposalTableList({
     // is already a deliberate request, so it goes out immediately.
     const isFirstPage = currentPage === 1;
 
-    if (isFirstPage) setLoading(true);
-    else setLoadingMore(true);
+    // On a revisit the cached list is on screen: its first read again is quiet, without loading rows.
+    if (isFirstPage) {
+      if (!quietFirstRead.current) setLoading(true);
+    } else setLoadingMore(true);
 
     const fetchPage = async () => {
       const params: {
@@ -326,15 +341,27 @@ export default function ProposalTableList({
       setLoadedFilter(activeFilter);
       setLoading(false);
       setLoadingMore(false);
+      quietFirstRead.current = false;
     };
 
-    const timer = setTimeout(() => void fetchPage(), isFirstPage ? 300 : 0);
+    // Only a search waits for the typing to settle; opening the page or a tab reads at once.
+    const timer = setTimeout(() => void fetchPage(), isFirstPage && searchValue.trim() !== "" ? 300 : 0);
 
     return () => {
       mounted = false;
       clearTimeout(timer);
     };
   }, [activeFilter, currentPage, refreshTick, retryTick, searchValue]);
+
+  // Keep the cached unfiltered first page in step with the list on screen, including rows changed
+  // here (archived, restored, favourited), so a revisit never shows a row that is already gone.
+  useEffect(() => {
+    if (loading || activeFilter !== "all" || searchValue.trim() !== "" || loadedFilter !== "all") return;
+    queryClient.setQueryData(queryKeys.proposalList, {
+      items: proposals.slice(0, PER_PAGE),
+      pagination: { ...pagination, page: 1 },
+    });
+  }, [loading, activeFilter, searchValue, loadedFilter, proposals, pagination, queryClient]);
 
   // Pull the next page as the sentinel below the list comes into view. Paused
   // while a request is in flight or a retry is waiting, so scrolling past the
