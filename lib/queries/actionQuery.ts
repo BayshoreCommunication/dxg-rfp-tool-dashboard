@@ -91,4 +91,9 @@ export const queryKeys = {
   vendorList: ["settings", "vendors", "first-page"] as const,
   vendorCategories: ["settings", "vendors", "categories"] as const,
   templateList: ["settings", "templates", "first-page"] as const,
+  // The dashboard for one query string (the params are appended to the key).
+  dashboard: ["dashboard"] as const,
+  // First page of the unfiltered Proposals list, and its filter counts.
+  proposalList: ["proposals", "first-page"] as const,
+  proposalCounts: ["proposals", "counts"] as const,
 };
