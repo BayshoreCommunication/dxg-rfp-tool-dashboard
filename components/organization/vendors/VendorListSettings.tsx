@@ -1,7 +1,9 @@
 "use client";
 
 import { Building2, Lock, Pencil, Plus, RotateCcw, Search, Archive } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { queryKeys } from "@/lib/queries/actionQuery";
 import { toast } from "react-toastify";
 import { listVendorCategoriesAction, listVendorsAction, restoreVendorAction } from "@/app/actions/vendorList";
 import {
@@ -49,12 +51,15 @@ export default function VendorListSettings({ canEdit: initialCanEdit }: Props) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState<StatusFilter>("active");
-  const [categories, setCategories] = useState<string[]>([]);
-  const [vendors, setVendors] = useState<Vendor[] | null>(null);
-  const [total, setTotal] = useState(0);
+  // A revisit starts from the last default list in the query cache and refreshes it as before.
+  const queryClient = useQueryClient();
+  const [cached] = useState(() => queryClient.getQueryData<{ items: Vendor[]; total: number }>(queryKeys.vendorList));
+  const [categories, setCategories] = useState<string[]>(() => queryClient.getQueryData<string[]>(queryKeys.vendorCategories) ?? []);
+  const [vendors, setVendors] = useState<Vendor[] | null>(cached?.items ?? null);
+  const [total, setTotal] = useState(cached?.total ?? 0);
   const [loadError, setLoadError] = useState<string | null>(null);
   // The filters the rows on screen were loaded for; while they differ the rows are stale.
-  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [loadedFor, setLoadedFor] = useState<string | null>(cached ? JSON.stringify(["", "", "active"]) : null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -77,21 +82,28 @@ export default function VendorListSettings({ canEdit: initialCanEdit }: Props) {
       setTotal(page.total);
       setLoadError(null);
       setLoadedFor(JSON.stringify([search, category, status]));
+      if (offset === 0 && search === "" && category === "" && status === "active") {
+        queryClient.setQueryData(queryKeys.vendorList, { items: page.items, total: page.total });
+      }
     } else if (offset > 0) {
       // The rows already on screen stay; only the next page is missing.
       toast.error(vendorErrorMessage(result, "More vendors couldn't be loaded. Try again."));
     } else {
       setVendors(null);
+      queryClient.removeQueries({ queryKey: queryKeys.vendorList, exact: true });
       setLoadError(
         isRoleRefusal(result) ? VENDOR_LIST_HIDDEN_MESSAGE : vendorErrorMessage(result, "The vendor list couldn't be loaded. Reload the page to try again."),
       );
     }
-  }, [search, category, status]);
+  }, [search, category, status, queryClient]);
 
   const loadCategories = useCallback(async () => {
     const result = await listVendorCategoriesAction();
-    if (result.success) setCategories(result.data ?? []);
-  }, []);
+    if (result.success) {
+      setCategories(result.data ?? []);
+      queryClient.setQueryData(queryKeys.vendorCategories, result.data ?? []);
+    }
+  }, [queryClient]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

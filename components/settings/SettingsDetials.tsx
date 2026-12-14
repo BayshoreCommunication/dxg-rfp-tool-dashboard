@@ -3,7 +3,8 @@ import {
   getSettingsAction,
   updateSettingsAction,
 } from "@/app/actions/settings";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { queryKeys, useActionQuery } from "@/lib/queries/actionQuery";
 import { toast } from "react-toastify";
 import BrandingSettings from "./BrandingSettings";
 import OrganizationDetailsSettings from "./OrganizationDetailsSettings";
@@ -80,42 +81,37 @@ const SettingsDetials = () => {
     [],
   );
 
-  const [settingForms, setSettingForms] =
-    useState<SettingsForm>(defaultSettings);
+  // Cached: a revisit shows the saved settings at once while they refresh in the background.
+  // A failed read leaves the defaults showing, as before.
+  const settingsQuery = useActionQuery<Partial<SettingsForm> | null>(
+    queryKeys.settings,
+    () => getSettingsAction() as Promise<{ success: boolean; message?: string; data?: Partial<SettingsForm> | null }>,
+    "Settings couldn't be loaded.",
+  );
+  const saved = useMemo<SettingsForm>(() => {
+    const data = settingsQuery.data ?? {};
+    return {
+      branding: { ...defaultSettings.branding, ...data.branding },
+      proposals: {
+        ...defaultSettings.proposals,
+        ...data.proposals,
+        contacts: {
+          ...defaultSettings.proposals.contacts,
+          ...(data.proposals?.contacts || {}),
+        },
+      },
+      signatures: { ...defaultSettings.signatures, ...data.signatures },
+    };
+  }, [settingsQuery.data, defaultSettings]);
+  // The member's edits, kept apart from the cached settings so a background refresh never
+  // overwrites them; null until they change something. Leaving the page drops them.
+  const [edits, setEdits] = useState<SettingsForm | null>(null);
+  const settingForms = edits ?? saved;
+  const setSettingForms = (update: (previous: SettingsForm) => SettingsForm) => setEdits((previous) => update(previous ?? saved));
+  const persistedLogoUrl = settingsQuery.data?.branding?.logoFile || null;
   const [logoUploadFile, setLogoUploadFile] = useState<File | null>(null);
-  const [persistedLogoUrl, setPersistedLogoUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const loading = settingsQuery.loading;
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    const load = async () => {
-      setLoading(true);
-      const res = await getSettingsAction();
-      if (!mounted) return;
-      if (res.success && res.data) {
-        const data = res.data as Partial<SettingsForm>;
-        setPersistedLogoUrl(data.branding?.logoFile || null);
-        setSettingForms({
-          branding: { ...defaultSettings.branding, ...data.branding },
-          proposals: {
-            ...defaultSettings.proposals,
-            ...data.proposals,
-            contacts: {
-              ...defaultSettings.proposals.contacts,
-              ...(data.proposals?.contacts || {}),
-            },
-          },
-          signatures: { ...defaultSettings.signatures, ...data.signatures },
-        });
-      }
-      setLoading(false);
-    };
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, [defaultSettings]);
 
   const handleUpdate = async () => {
     setSaving(true);
@@ -136,9 +132,8 @@ const SettingsDetials = () => {
 
     const res = await updateSettingsAction(payload, logoUploadFile);
     if (res.success && res.data) {
-      const data = res.data as SettingsForm;
-      setSettingForms(data);
-      setPersistedLogoUrl(data.branding?.logoFile || null);
+      settingsQuery.setData(res.data as SettingsForm);
+      setEdits(null);
       setLogoUploadFile(null);
       toast.success("Settings updated successfully.");
     } else {

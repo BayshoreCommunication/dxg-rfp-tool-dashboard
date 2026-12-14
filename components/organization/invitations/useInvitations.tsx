@@ -1,7 +1,8 @@
 "use client";
 
 import { RotateCw, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { queryKeys, useActionQuery } from "@/lib/queries/actionQuery";
 import { toast } from "react-toastify";
 import { listInvitationsAction, resendInvitationAction, revokeInvitationAction } from "@/app/actions/invitations";
 import { formatWait, orgErrorMessage } from "../members/errorMessages";
@@ -21,29 +22,33 @@ export const DELIVERY_LABELS: Record<Invitation["emailDelivery"], { label: strin
 const clock = () => Date.now();
 
 export function useInvitations({ enabled = true, reloadKey = 0 }: { enabled?: boolean; reloadKey?: number } = {}) {
-  const [invitations, setInvitations] = useState<Invitation[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<Invitation | null>(null);
   const [revokeBusy, setRevokeBusy] = useState(false);
   const [resendingId, setResendingId] = useState<string | null>(null);
   const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
   const [now, setNow] = useState(() => Date.now());
 
+  // Cached with the Team page summary: a revisit shows the last list at once.
+  const query = useActionQuery<Invitation[]>(
+    queryKeys.pendingInvitations,
+    () => listInvitationsAction("pending"),
+    "Pending invitations couldn't be loaded.",
+    { enabled },
+  );
+  const invitations = query.data ?? null;
+  const loadError = query.error;
+  const { refresh } = query;
   const load = useCallback(async () => {
-    const result = await listInvitationsAction("pending");
-    if (result.success) {
-      setInvitations(result.data ?? []);
-      setLoadError(null);
-    } else {
-      setLoadError(orgErrorMessage(result, "Pending invitations couldn't be loaded."));
-    }
-  }, []);
+    await refresh();
+  }, [refresh]);
 
+  // A parent bumps reloadKey after it changed invitations (a new invite); the first render is the
+  // cached or initial read, so only later changes read again.
+  const lastReloadKey = useRef(reloadKey);
   useEffect(() => {
-    if (!enabled) return;
-    // Initial load and parent-triggered reloads.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
+    if (lastReloadKey.current === reloadKey) return;
+    lastReloadKey.current = reloadKey;
+    if (enabled) void load();
   }, [enabled, load, reloadKey]);
 
   // Ticks the resend countdowns.

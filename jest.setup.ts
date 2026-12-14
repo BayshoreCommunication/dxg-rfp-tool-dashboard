@@ -25,3 +25,23 @@ Object.defineProperty(globalThis, "ReadableStream", {
   configurable: true,
   value: ReadableStream,
 });
+
+// Sections read through React Query (lib/queries/actionQuery.ts). Every render in a test gets its
+// own empty cache, so one test's data never shows up in the next and each test sees a first visit.
+jest.mock("@testing-library/react", () => {
+  const actual = jest.requireActual("@testing-library/react");
+  const React = jest.requireActual("react");
+  const { QueryClient, QueryClientProvider } = jest.requireActual("@tanstack/react-query");
+  const withQueryClient = (options: Record<string, unknown> = {}) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
+    const Outer = (options.wrapper as React.ComponentType<{ children: React.ReactNode }>) ?? React.Fragment;
+    const wrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client }, React.createElement(Outer, null, children));
+    return { ...options, wrapper };
+  };
+  return {
+    ...actual,
+    render: (ui: React.ReactElement, options?: Record<string, unknown>) => actual.render(ui, withQueryClient(options)),
+    renderHook: (hook: unknown, options?: Record<string, unknown>) => actual.renderHook(hook, withQueryClient(options)),
+  };
+});

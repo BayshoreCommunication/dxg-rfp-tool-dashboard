@@ -14,7 +14,8 @@ import {
   PLAN_LABELS,
   US_TIME_ZONE_OPTIONS,
 } from "@/components/auth/onboardingOptions";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { queryKeys, useActionQuery } from "@/lib/queries/actionQuery";
 import { toast } from "react-toastify";
 
 /* The company details from onboarding (ORG-301): name, type, industry,
@@ -53,29 +54,27 @@ const errorFor = (result: OrgActionResult<unknown>) => {
 };
 
 export default function OrganizationDetailsSettings() {
-  const [profile, setProfile] = useState<OrganizationProfile | null>(null);
-  const [form, setForm] = useState<OrganizationDetailsInput | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // Cached: a revisit shows the saved details at once while they refresh in the background.
+  const profileQuery = useActionQuery<OrganizationProfile | null>(
+    queryKeys.organizationProfile,
+    () => getOrganizationProfileAction(),
+    "Organization details couldn't be loaded.",
+  );
+  const profile = profileQuery.data ?? null;
+  const setProfile = profileQuery.setData;
+  // The member's edits, kept apart from the cached details so a background refresh never
+  // overwrites them; null until they change something. Leaving the page drops them.
+  const [edits, setEdits] = useState<OrganizationDetailsInput | null>(null);
+  const form = edits ?? (profile ? toForm(profile) : null);
+  const setForm = setEdits;
+  const loadError = profileQuery.error ?? (profileQuery.query.isSuccess && !profile ? "Organization details couldn't be loaded." : null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    const result = await getOrganizationProfileAction();
-    if (result.success && result.data) {
-      setProfile(result.data);
-      setForm(toForm(result.data));
-      setLoadError(null);
-    } else {
-      setLoadError("Organization details couldn't be loaded.");
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
-
-  const update = (patch: Partial<OrganizationDetailsInput>) => setForm((current) => (current ? { ...current, ...patch } : current));
+  const update = (patch: Partial<OrganizationDetailsInput>) => setForm((current) => {
+    const base = current ?? form;
+    return base ? { ...base, ...patch } : base;
+  });
 
   const dirty = Boolean(profile && form && JSON.stringify(toForm(profile)) !== JSON.stringify(form));
   const canManage = profile?.canManage === true;
@@ -92,7 +91,7 @@ export default function OrganizationDetailsSettings() {
     setSaving(false);
     if (result.success && result.data) {
       setProfile(result.data);
-      setForm(toForm(result.data));
+      setForm(null);
       toast.success("Organization details saved.");
     } else {
       setError(errorFor(result));

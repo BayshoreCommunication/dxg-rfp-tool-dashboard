@@ -1,7 +1,8 @@
 "use client";
 
+import { queryKeys, useActionQuery } from "@/lib/queries/actionQuery";
 import { Globe, RefreshCw, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 import {
   addDomainAction,
@@ -82,8 +83,14 @@ const TxtRecord = ({ domain }: { domain: OrganizationDomain }) => {
 };
 
 const DomainsCard = () => {
-  const [domains, setDomains] = useState<OrganizationDomain[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // Cached: a revisit shows the last list at once while it refreshes in the background.
+  const domainsQuery = useActionQuery<OrganizationDomain[]>(queryKeys.domains, () => listDomainsAction(), "Domains couldn't be loaded.", {
+    messageFor: (res) => securityErrorMessage(res.code, "domain", res.status),
+  });
+  const loadError = domainsQuery.error;
+  // A failed read shows an empty list under the error, as before.
+  const domains = domainsQuery.data ?? (loadError ? [] : null);
+  const setDomains = domainsQuery.setData;
   const [input, setInput] = useState("");
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
@@ -92,21 +99,7 @@ const DomainsCard = () => {
   const [removing, setRemoving] = useState<OrganizationDomain | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const res = await listDomainsAction();
-    if (res.success && res.data) {
-      setDomains(res.data);
-      setLoadError(null);
-    } else {
-      setDomains([]);
-      setLoadError(securityErrorMessage(res.code, "domain", res.status));
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+  const load = domainsQuery.refresh;
 
   const add = async (event: React.FormEvent) => {
     event.preventDefault();

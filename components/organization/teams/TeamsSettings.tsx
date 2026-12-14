@@ -1,51 +1,39 @@
 "use client";
 
 import { ChevronRight, Lock, Plus, Star, UsersRound } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { listMembersAction } from "@/app/actions/organizationMembers";
 import { listTeamsAction } from "@/app/actions/teams";
-import { orgErrorMessage } from "../members/errorMessages";
 import { memberDisplayName } from "../members/orgAccess";
 import type { OrgMember, Team } from "../members/types";
 import { Badge, EmptyState, InlineError, primaryButtonClass, primaryButtonStyle, sectionClass, sectionTitleClass, TableSkeleton } from "../members/ui";
 import { useOrgAccess } from "../members/useOrgAccess";
 import { ArchiveTeamDialog, TeamNameDialog } from "./TeamDialogs";
 import TeamDrawer from "./TeamDrawer";
-import { settleAction } from "@/lib/settleAction";
+import { queryKeys, useActionQuery } from "@/lib/queries/actionQuery";
 
 type DialogState = { kind: "create" } | { kind: "rename"; team: Team } | { kind: "archive"; team: Team } | null;
 
 export default function TeamsSettings() {
   const { access, error: accessError, reload: reloadAccess } = useOrgAccess();
-  const [teams, setTeams] = useState<Team[] | null>(null);
-  const [members, setMembers] = useState<OrgMember[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [openTeamId, setOpenTeamId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [showArchived, setShowArchived] = useState(false);
   const admin = Boolean(access?.canManageMembers);
 
-  const loadTeams = useCallback(async () => {
-    const result = await settleAction(() => listTeamsAction(), "Teams couldn't be loaded.");
-    if (result.success) {
-      setTeams(result.data ?? []);
-      setLoadError(null);
-    } else {
-      setLoadError(orgErrorMessage(result, "Teams couldn't be loaded."));
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!access) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadTeams();
-    if (access.canManageMembers) {
-      void settleAction(() => listMembersAction(), "Members couldn't be loaded.").then((result) => {
-        if (result.success) setMembers(result.data ?? []);
-      });
-    }
-  }, [access, loadTeams]);
+  // Shared with the Users section and the Team page summary, so the Team page reads each list once.
+  const teamsQuery = useActionQuery<Team[]>(queryKeys.teams, () => listTeamsAction(), "Teams couldn't be loaded.", {
+    enabled: Boolean(access),
+  });
+  const membersQuery = useActionQuery<OrgMember[]>(queryKeys.members, () => listMembersAction(), "Members couldn't be loaded.", {
+    enabled: admin,
+  });
+  const teams = teamsQuery.data ?? null;
+  const loadError = teamsQuery.error;
+  const loadTeams = teamsQuery.refresh;
+  const members = useMemo(() => membersQuery.data ?? [], [membersQuery.data]);
+  const setTeams = teamsQuery.setData;
 
   const byId = useMemo(() => new Map(members.map((member) => [member.userId, member])), [members]);
   const active = (teams ?? []).filter((team) => !team.archived);
