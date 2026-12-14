@@ -84,7 +84,7 @@ test("Settings is a set of pages with tabs, and Team & access is its own page", 
   await tabs.getByRole("link", { name: "Plan & billing" }).click();
   await expect(page).toHaveURL(/\/settings\/billing$/);
   await expect(page.getByRole("heading", { name: "Plan", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Included in your plan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Usage" })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Plan & billing" })).toHaveAttribute("aria-current", "page");
   await expect(tabs.getByRole("link", { name: "General" })).not.toHaveAttribute("aria-current", "page");
   await expect(workspace.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
@@ -98,7 +98,7 @@ test("Settings is a set of pages with tabs, and Team & access is its own page", 
     const axe = await new AxeBuilder({ page })
       .include('nav[aria-label="Settings sections"]')
       .include('section[aria-labelledby="plan-title"]')
-      .include('section[aria-labelledby="plan-features-title"]')
+      .include('section[aria-labelledby="usage-title"]')
       .withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(axe.violations.filter((v) => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
   }
