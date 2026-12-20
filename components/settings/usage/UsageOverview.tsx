@@ -1,7 +1,7 @@
 "use client";
 
-import { Download } from "lucide-react";
-import Link from "next/link";
+import { Download, LoaderCircle } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
 import {
   featureLabel,
   memberLabel,
@@ -12,6 +12,20 @@ import {
   type UsageReport,
 } from "@/lib/usage/usage";
 import { cn } from "@/lib/utils";
+
+// While another period loads (the link renders the page again on the server). A route loading.tsx
+// would do this too, but it makes the page stream, and a refused member then gets the not-found
+// page with status 200 instead of 404.
+function PeriodPending() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <>
+      <LoaderCircle size={13} aria-hidden className="ml-1.5 inline-block animate-spin align-[-2px]" />
+      <span role="status" className="sr-only">Loading usage…</span>
+    </>
+  );
+}
 
 const cardClass = "rounded-[14px] border border-slate-200 bg-[#ffffff] p-5 dark:border-[#22343f] dark:bg-[#0f2230]";
 // Explicit colours: app/globals.css repaints the slate and white classes in dark mode.
@@ -60,6 +74,7 @@ export default function UsageOverview({ report, months }: { report: UsageReport;
               )}
             >
               {choice} months
+              <PeriodPending />
             </Link>
           ))}
         </nav>
