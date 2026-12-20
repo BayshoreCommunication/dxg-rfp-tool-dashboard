@@ -2,13 +2,17 @@
 // GET /api/organization/billing) and its Owner-only Stripe routes. Synthetic data only; the Stripe
 // addresses it hands back are intercepted by the spec, so nothing reaches Stripe.
 //
-// The organization starts subscribed to "Starter" (monthly). A spec switches it with
-// POST /__e2e/billing { mode: "subscribed" | "unsubscribed" }; /__e2e/reset puts it back.
+// The organization starts subscribed to "Starter" (monthly), well inside its allowances, so the
+// limit banners (phase 4c) stay off in every other spec. A spec switches it with
+// POST /__e2e/billing { mode: "subscribed" | "unsubscribed", level: "calm" | "near" | "full" | "past_due" };
+// /__e2e/reset puts it back.
 
-const state = { mode: "subscribed", checkouts: [] };
+const LEVELS = ["calm", "near", "full", "past_due"];
+const state = { mode: "subscribed", level: "calm", checkouts: [] };
 
 export const resetBillingSummary = () => {
   state.mode = "subscribed";
+  state.level = "calm";
   state.checkouts = [];
 };
 
@@ -44,21 +48,27 @@ const PLANS = [
 
 const summary = (owner) => {
   const subscribed = state.mode === "subscribed";
+  // near: proposals at 80%; full: AI credits used up; past_due: the last payment failed.
+  const proposalsUsed = state.level === "near" ? 8 : 3;
+  const creditsUsed = state.level === "full" ? 500 : 120;
+  const pastDue = subscribed && state.level === "past_due";
+  // Plan checks are report only (phase 2c) unless the "full" level switches AI credits on.
+  const creditsEnforced = state.level === "full";
   return {
     plan: subscribed
       ? { key: "starter", name: "Starter", allowancePeriod: "monthly" }
       : { key: "free_trial", name: "Free trial", allowancePeriod: "lifetime" },
     exempt: false,
-    status: subscribed ? "active" : "none",
+    status: pastDue ? "past_due" : subscribed ? "active" : "none",
     subscription: subscribed
-      ? { status: "active", interval: "month", renewsAt: "2027-01-14T00:00:00.000Z", cancelsAtPeriodEnd: false, graceEndsAt: null }
+      ? { status: pastDue ? "past_due" : "active", interval: "month", renewsAt: "2027-01-14T00:00:00.000Z", cancelsAtPeriodEnd: false, graceEndsAt: pastDue ? "2026-12-27T00:00:00.000Z" : null }
       : null,
     period: subscribed ? "2026-12" : null,
     usage: {
-      proposals: subscribed ? { used: 8, limit: 10 } : { used: 1, limit: 2 },
-      aiCredits: subscribed ? { used: 120, limit: 500 } : { used: 40, limit: 100 },
-      seats: { used: 5, limit: subscribed ? 5 : 3 },
-      teams: { used: 1, limit: subscribed ? 2 : 1 },
+      proposals: subscribed ? { used: proposalsUsed, limit: 10, enforced: false } : { used: 1, limit: 2, enforced: true },
+      aiCredits: subscribed ? { used: creditsUsed, limit: 500, enforced: creditsEnforced } : { used: 40, limit: 100, enforced: false },
+      seats: { used: 5, limit: subscribed ? 5 : 3, enforced: false },
+      teams: { used: 1, limit: subscribed ? 2 : 1, enforced: false },
     },
     plans: PLANS.map((plan) => ({
       key: plan.key, name: plan.name, current: subscribed && plan.key === "starter", allowancePeriod: "monthly",
@@ -77,7 +87,8 @@ export async function handleBillingSummary(request, response, url) {
   if (request.method === "POST" && pathname === "/__e2e/billing") {
     const body = await readJson(request);
     if (body.mode === "subscribed" || body.mode === "unsubscribed") state.mode = body.mode;
-    json(response, 200, { mode: state.mode });
+    if (LEVELS.includes(body.level)) state.level = body.level;
+    json(response, 200, { mode: state.mode, level: state.level });
     return true;
   }
   if (request.method === "GET" && pathname === "/__e2e/billing/checkouts") {

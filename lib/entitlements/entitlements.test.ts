@@ -37,7 +37,7 @@ describe("plan entitlements (ORG-602)", () => {
     expect(usage?.atLimit).toBe(true);
     expect(rfpUsageLabel(usage!)).toBe("2 of 2 proposals used");
     expect(rfpLimitMessage(usage!)).toBe(
-      "Your plan includes 2 proposals and your organization has used both. Deleting a proposal doesn't free one up. Contact us to upgrade.",
+      "Your plan includes 2 proposals and your organization has used both. Deleting a proposal doesn't free one up.",
     );
   });
 

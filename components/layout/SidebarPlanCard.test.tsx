@@ -21,7 +21,7 @@ describe("SidebarPlanCard", () => {
     const bar = within(card).getByRole("progressbar", { name: "Proposals used" });
     expect(bar).toHaveAttribute("aria-valuenow", "1");
     expect(bar).toHaveAttribute("aria-valuemax", "2");
-    expect(within(card).getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/support");
+    expect(within(card).getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/settings/billing");
   });
 
   test("hides Upgrade from members who can't change the plan", () => {

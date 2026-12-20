@@ -25,8 +25,11 @@ export type Entitlements = {
 export const PLAN_LIMIT_REACHED = "PLAN_LIMIT_REACHED";
 export const PLAN_FEATURE_LOCKED = "PLAN_FEATURE_LOCKED";
 
-// Where "Contact us" leads until paid plans and checkout exist: the in-app support desk.
+// Where "Contact us" leads for a plan that can't be bought online: the in-app support desk.
 export const UPGRADE_CONTACT_HREF = "/support";
+// Where every upgrade prompt leads (subscriptions phase 4c): Plan & billing, which every member
+// can open; the Owner subscribes there, anyone else sees the plans and who can change them.
+export const UPGRADE_HREF = "/settings/billing";
 
 const PLAN_NAMES: Record<string, string> = {
   free_trial: "Free trial",
@@ -94,8 +97,8 @@ export const rfpUsageLabel = (usage: RfpUsage): string => `${usage.used} of ${us
 
 export const rfpLimitMessage = (usage: RfpUsage): string =>
   usage.limit === 0
-    ? "Your plan doesn't include creating proposals. Contact us to upgrade."
-    : `Your plan includes ${usage.limit} ${rfpWord(usage.limit)} and your organization has used ${usage.limit === 1 ? "it" : usage.limit === 2 ? "both" : `all ${usage.limit}`}. Deleting a proposal doesn't free one up. Contact us to upgrade.`;
+    ? "Your plan doesn't include creating proposals."
+    : `Your plan includes ${usage.limit} ${rfpWord(usage.limit)} and your organization has used ${usage.limit === 1 ? "it" : usage.limit === 2 ? "both" : `all ${usage.limit}`}. Deleting a proposal doesn't free one up.`;
 
 export const LOCKED_FEATURE_COPY: Record<PlanFeature, { name: string; title: string; body: string }> = {
   vendorResponses: {

@@ -1,7 +1,7 @@
 import { ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
 import {
-  UPGRADE_CONTACT_HREF,
+  UPGRADE_HREF,
   rfpLimitMessage,
   rfpUsageLabel,
   type RfpUsage,
@@ -32,10 +32,10 @@ export default function RfpLimitReached({ usage }: { usage: RfpUsage }) {
         </p>
         <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
           <Link
-            href={UPGRADE_CONTACT_HREF}
+            href={UPGRADE_HREF}
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-sky-700 px-5 text-sm font-bold text-white hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
           >
-            Contact us
+            See plans
           </Link>
           <Link
             href="/dashboard"

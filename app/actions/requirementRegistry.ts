@@ -1,5 +1,7 @@
 "use server";
 
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 
@@ -83,7 +85,7 @@ const call = async <T>(path: string, init?: RequestInit): Promise<Result<T>> => 
     const body = await response.json().catch(() => ({}));
     return response.ok
       ? { success: true, data: body.data as T }
-      : { success: false, code: String(body.code || `HTTP_${response.status}`), message: safeMessages[String(body.code || "")] ?? String(body.title || "Requirement registry operation failed.") };
+      : { success: false, code: String(body.code || `HTTP_${response.status}`), message: planRefusalMessage(body) ?? safeMessages[String(body.code || "")] ?? String(body.title || "Requirement registry operation failed.") };
   } catch {
     return { success: false, code: "NETWORK_ERROR", message: "Proposal intelligence could not be reached." };
   }

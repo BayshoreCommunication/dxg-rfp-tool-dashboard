@@ -573,7 +573,7 @@ describe('EmailSend — plan without vendor responses', () => {
     render(<EmailSend />)
     expect(await screen.findByTestId('vendor-invitations-locked')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /inviting vendors isn.t included in your plan/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /contact us/i })).toHaveAttribute('href', '/support')
+    expect(screen.getByRole('link', { name: /see plans/i })).toHaveAttribute('href', '/settings/billing')
     expect(screen.queryByRole('button', { name: /send campaign/i })).not.toBeInTheDocument()
     expect(mockSendEmail).not.toHaveBeenCalled()
   })

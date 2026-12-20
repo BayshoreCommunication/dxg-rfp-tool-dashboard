@@ -1,4 +1,6 @@
 "use server";
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 
@@ -156,7 +158,7 @@ const call = async <T,>(
         success: false,
         code,
         message:
-          safeMessages[code] ?? String(body.title || "The analysis could not be completed safely."),
+          planRefusalMessage(body) ?? safeMessages[code] ?? String(body.title || "The analysis could not be completed safely."),
       };
     }
     const data = parse(body.data);

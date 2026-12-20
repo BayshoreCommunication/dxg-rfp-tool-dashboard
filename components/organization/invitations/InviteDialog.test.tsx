@@ -7,6 +7,10 @@ jest.mock("@/app/actions/invitations", () => ({
 }));
 
 import { createBulkInvitationsAction, createInvitationAction } from "@/app/actions/invitations";
+import { billingSummaryFixture } from "@/lib/billing/fixtures";
+
+const mockBilling = jest.fn();
+jest.mock("@/lib/billing/useBillingSummary", () => ({ useBillingSummary: () => mockBilling() }));
 
 const bulk = jest.mocked(createBulkInvitationsAction);
 const single = jest.mocked(createInvitationAction);
@@ -16,6 +20,23 @@ describe("InviteDialog", () => {
   beforeEach(() => {
     bulk.mockReset();
     single.mockReset();
+    mockBilling.mockReturnValue({ data: null });
+  });
+
+  it("shows the plan's seats, and warns when the people pasted won't all fit", () => {
+    mockBilling.mockReturnValue({ data: billingSummaryFixture({ usage: { proposals: { used: 0, limit: 10 }, aiCredits: null, seats: { used: 4, limit: 5 }, teams: { used: 0, limit: null } } }) });
+    render(<InviteDialog access={{ userId: "a", role: "owner", canManageMembers: true, canInvite: true }} teams={teams} onClose={jest.fn()} onInvited={jest.fn()} />);
+    expect(screen.getByTestId("invite-seats")).toHaveTextContent("4 of 5 seats used. An invitation takes a seat when it's accepted.");
+    fireEvent.change(screen.getByLabelText("Email addresses"), { target: { value: "a@x.com, b@x.com" } });
+    expect(screen.getByTestId("invite-seats")).toHaveTextContent("Only 1 seat is left");
+    expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/settings/billing");
+    // Seats are checked when an invitation is accepted: sending stays possible.
+    expect(screen.getByRole("button", { name: "Send 2 invitations" })).toBeEnabled();
+  });
+
+  it("shows no seat line on a plan without a seat limit", () => {
+    render(<InviteDialog access={{ userId: "a", role: "owner", canManageMembers: true, canInvite: true }} teams={teams} onClose={jest.fn()} onInvited={jest.fn()} />);
+    expect(screen.queryByTestId("invite-seats")).not.toBeInTheDocument();
   });
 
   it("offers Admins every role and an optional team", () => {

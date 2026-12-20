@@ -1,5 +1,7 @@
 "use server";
 
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 
@@ -102,7 +104,7 @@ const call = async <T,>(url: string, init: RequestInit | undefined, parse: (valu
     const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (!response.ok) {
       const code = String(body.code || `HTTP_${response.status}`);
-      return { success: false, code, message: safeMessages[code] ?? String(body.title || "Evidence extraction could not be completed.") };
+      return { success: false, code, message: planRefusalMessage(body) ?? safeMessages[code] ?? String(body.title || "Evidence extraction could not be completed.") };
     }
     const parsed = parse(body.data);
     return parsed ? { success: true, data: parsed } : { success: false, code: "INVALID_RESPONSE", message: "The extraction service returned an unexpected response." };

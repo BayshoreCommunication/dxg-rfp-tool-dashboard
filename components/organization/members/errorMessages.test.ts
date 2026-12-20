@@ -74,3 +74,12 @@ describe("invite outcomes", () => {
       .toEqual({ kind: "error", message: expect.stringMatching(/1 hour/) });
   });
 });
+
+describe("plan limits on Team actions", () => {
+  test("a seat or team limit is not shown as a permission problem", () => {
+    const seats = { success: false, message: "", code: "PLAN_LIMIT_REACHED", status: 403, details: { limitKey: "seats", allowed: 5, used: 5, period: "lifetime" } };
+    expect(orgErrorMessage(seats)).toBe("No seats left. Your plan includes 5 seats and all of them are in use. Remove a member or upgrade to add someone. The Owner can upgrade on Plan & billing.");
+    expect(orgErrorMessage({ code: "PLAN_LIMIT_REACHED", status: 403, details: { limitKey: "teams", allowed: 2, used: 2 } })).toMatch(/^Team limit reached\./);
+    expect(orgErrorMessage({ code: "SOMETHING_ELSE", status: 403 })).toBe("You don't have permission to do this.");
+  });
+});

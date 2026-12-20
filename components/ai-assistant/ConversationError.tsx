@@ -1,6 +1,9 @@
 import { AlertCircle, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
 import type { AssistantUiError } from "@/lib/aiAssistant/types";
+import { BILLING_HREF } from "@/lib/billing/limits";
+
+const PLAN_CODES = new Set(["PLAN_LIMIT_REACHED", "PLAN_FEATURE_LOCKED"]);
 
 export default function ConversationError({
   error,
@@ -16,6 +19,8 @@ export default function ConversationError({
   compact?: boolean;
 }) {
   const authentication = error.code === "AUTHENTICATION_REQUIRED";
+  // The plan stopped it (subscriptions phase 4c): trying again won't help, the plan page will.
+  const plan = PLAN_CODES.has(error.code);
   const busy =
     error.code === "RATE_LIMITED" ||
     error.code === "ASSISTANT_RATE_LIMITED" ||
@@ -23,6 +28,8 @@ export default function ConversationError({
   if (compact) {
     const compactMessage = authentication
       ? "Sign in to use the Assistant"
+      : plan
+        ? error.code === "PLAN_LIMIT_REACHED" ? "AI credits used up" : "Not included in your plan"
       : busy
         ? error.code === "ASSISTANT_CONCURRENCY_LIMITED"
           ? "Finishing another response"
@@ -44,6 +51,13 @@ export default function ConversationError({
             className="shrink-0 rounded-lg bg-rose-900 px-2 py-1 text-[11px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
             Sign in
+          </Link>
+        ) : plan ? (
+          <Link
+            href={BILLING_HREF}
+            className="shrink-0 rounded-lg bg-rose-900 px-2 py-1 text-[11px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          >
+            See plans
           </Link>
         ) : (
           error.retryable && (
@@ -94,6 +108,13 @@ export default function ConversationError({
               className="rounded-lg bg-rose-900 px-3 py-1.5 text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
             >
               Sign in again
+            </Link>
+          ) : plan ? (
+            <Link
+              href={BILLING_HREF}
+              className="rounded-lg bg-rose-900 px-3 py-1.5 text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+            >
+              See plans
             </Link>
           ) : (
             error.retryable && (

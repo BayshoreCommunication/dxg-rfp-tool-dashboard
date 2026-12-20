@@ -60,7 +60,7 @@ describe("planLockedScreen (ORG-602)", () => {
     expect(locked).toHaveAttribute("data-feature", "vendorResponses");
     expect(screen.getByRole("heading", { level: 1, name: "Vendor responses aren't included in your plan" })).toBeInTheDocument();
     expect(screen.getByTestId("plan-locked-count")).toHaveTextContent("4 vendor responses received on your proposals");
-    expect(screen.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/support");
+    expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/settings/billing");
     expect(screen.getByRole("link", { name: "Back to the dashboard" })).toHaveAttribute("href", "/dashboard");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(locked.textContent).not.toMatch(RFP_NOUN);
