@@ -75,29 +75,33 @@ describe('BrandingSettings — rendering', () => {
     expect(screen.getByDisplayValue('#2FC6F5')).toBeInTheDocument()
   })
 
-  it('renders logo upload button with aria-label', () => {
+  it('renders the logo drop zone with its format and size hint', () => {
     render(<BrandingSettings value={defaultValue} onChange={mockOnChange} />)
-    expect(screen.getByLabelText('Upload company logo')).toBeInTheDocument()
+    const zone = screen.getByRole('button', { name: /drag and drop your logo, or browse/i })
+    expect(zone).toHaveAccessibleDescription('PNG, JPG, SVG or WebP · up to 4 MB')
+    expect(screen.queryByRole('button', { name: 'Remove logo' })).not.toBeInTheDocument()
   })
 })
 
-describe('BrandingSettings — logo button text', () => {
-  it('shows "Upload" when no logo is set', () => {
-    render(<BrandingSettings value={defaultValue} onChange={mockOnChange} />)
-    expect(screen.getByRole('button', { name: 'Upload' })).toBeInTheDocument()
+const logoInput = (container: HTMLElement) =>
+  container.querySelector('input[type="file"]') as HTMLInputElement
+
+const fileOfSize = (name: string, type: string, bytes: number) => {
+  const file = new File(['x'], name, { type })
+  Object.defineProperty(file, 'size', { value: bytes })
+  return file
+}
+
+describe('BrandingSettings — company logo', () => {
+  const createObjectURL = jest.fn(() => 'blob:http://localhost/preview-1')
+  const revokeObjectURL = jest.fn()
+
+  beforeEach(() => {
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL })
   })
 
-  it('shows "Change" when a logo is already set', () => {
-    render(
-      <BrandingSettings
-        value={{ ...defaultValue, logoFile: 'https://example.com/logo.png' }}
-        onChange={mockOnChange}
-      />,
-    )
-    expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument()
-  })
-
-  it('shows logo preview image when logoFile is set', () => {
+  it('shows a saved logo as a row with Replace and Remove', () => {
     render(
       <BrandingSettings
         value={{ ...defaultValue, logoFile: 'https://example.com/logo.png' }}
@@ -105,6 +109,10 @@ describe('BrandingSettings — logo button text', () => {
       />,
     )
     expect(screen.getByAltText('Company logo preview')).toBeInTheDocument()
+    expect(screen.getByText('Current logo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove logo' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /drag and drop/i })).not.toBeInTheDocument()
   })
 
   it('loads persisted logos directly without the Next.js image optimizer', () => {
@@ -121,7 +129,7 @@ describe('BrandingSettings — logo button text', () => {
     )
   })
 
-  it('replaces a failed logo preview with the upload placeholder', () => {
+  it('replaces a failed logo preview with the drop zone', () => {
     render(
       <BrandingSettings
         value={{ ...defaultValue, logoFile: 'https://assets.example.com/missing.png' }}
@@ -132,7 +140,144 @@ describe('BrandingSettings — logo button text', () => {
     fireEvent.error(screen.getByAltText('Company logo preview'))
 
     expect(screen.queryByAltText('Company logo preview')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Upload company logo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /drag and drop your logo/i })).toBeInTheDocument()
+  })
+
+  it('accepts a chosen image: previews it and hands the file to the parent', () => {
+    const onLogoFileSelected = jest.fn()
+    const { container, rerender } = render(
+      <BrandingSettings
+        value={defaultValue}
+        onChange={mockOnChange}
+        onLogoFileSelected={onLogoFileSelected}
+      />,
+    )
+    const file = fileOfSize('acme-logo.png', 'image/png', 48 * 1024)
+    fireEvent.change(logoInput(container), { target: { files: [file] } })
+
+    expect(mockOnChange).toHaveBeenCalledWith(
+      expect.objectContaining({ logoFile: 'blob:http://localhost/preview-1' }),
+    )
+    expect(onLogoFileSelected).toHaveBeenCalledWith(file)
+
+    rerender(
+      <BrandingSettings
+        value={{ ...defaultValue, logoFile: 'blob:http://localhost/preview-1' }}
+        onChange={mockOnChange}
+        onLogoFileSelected={onLogoFileSelected}
+      />,
+    )
+    expect(screen.getByText('acme-logo.png')).toBeInTheDocument()
+    expect(screen.getByText('48 KB · Saved when you update settings')).toBeInTheDocument()
+  })
+
+  it('accepts a file dropped on the zone', () => {
+    const onLogoFileSelected = jest.fn()
+    render(
+      <BrandingSettings
+        value={defaultValue}
+        onChange={mockOnChange}
+        onLogoFileSelected={onLogoFileSelected}
+      />,
+    )
+    const zone = screen.getByRole('button', { name: /drag and drop your logo/i })
+    const file = fileOfSize('acme.svg', 'image/svg+xml', 2048)
+    const dataTransfer = { types: ['Files'], files: [file] }
+
+    fireEvent.dragEnter(zone, { dataTransfer })
+    expect(screen.getByText('Drop your logo to upload')).toBeInTheDocument()
+    fireEvent.drop(zone, { dataTransfer })
+
+    expect(onLogoFileSelected).toHaveBeenCalledWith(file)
+    expect(screen.queryByText('Drop your logo to upload')).not.toBeInTheDocument()
+  })
+
+  it('ignores a drag that carries no file', () => {
+    render(<BrandingSettings value={defaultValue} onChange={mockOnChange} />)
+    const zone = screen.getByRole('button', { name: /drag and drop your logo/i })
+    fireEvent.dragEnter(zone, { dataTransfer: { types: ['text/plain'], files: [] } })
+    expect(screen.queryByText('Drop your logo to upload')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['a PDF', fileOfSize('brand.pdf', 'application/pdf', 1024), /file type isn't supported/i],
+    ['a typeless file with a wrong extension', fileOfSize('logo.heic', '', 1024), /file type isn't supported/i],
+    ['an empty file', fileOfSize('logo.png', 'image/png', 0), /that file is empty/i],
+    ['a file over 4 MB', fileOfSize('huge.png', 'image/png', 4 * 1024 * 1024 + 1), /that file is too large\. Logos can be up to 4 MB\./i],
+  ])('rejects %s with an inline error and keeps the form unchanged', (_label, file, message) => {
+    const onLogoFileSelected = jest.fn()
+    const { container } = render(
+      <BrandingSettings
+        value={defaultValue}
+        onChange={mockOnChange}
+        onLogoFileSelected={onLogoFileSelected}
+      />,
+    )
+    fireEvent.change(logoInput(container), { target: { files: [file] } })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    expect(mockOnChange).not.toHaveBeenCalled()
+    expect(onLogoFileSelected).not.toHaveBeenCalled()
+  })
+
+  it('accepts a file of exactly 4 MB and one with no reported type but an image extension', () => {
+    const onLogoFileSelected = jest.fn()
+    const { container } = render(
+      <BrandingSettings
+        value={defaultValue}
+        onChange={mockOnChange}
+        onLogoFileSelected={onLogoFileSelected}
+      />,
+    )
+    fireEvent.change(logoInput(container), {
+      target: { files: [fileOfSize('edge.png', 'image/png', 4 * 1024 * 1024)] },
+    })
+    fireEvent.change(logoInput(container), {
+      target: { files: [fileOfSize('Dragged Logo.SVG', '', 900)] },
+    })
+    expect(onLogoFileSelected).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('clears an earlier error once a valid file is chosen', () => {
+    const { container } = render(<BrandingSettings value={defaultValue} onChange={mockOnChange} />)
+    fireEvent.change(logoInput(container), {
+      target: { files: [fileOfSize('brand.pdf', 'application/pdf', 1024)] },
+    })
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    fireEvent.change(logoInput(container), {
+      target: { files: [fileOfSize('logo.png', 'image/png', 1024)] },
+    })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the current logo when a replacement is rejected', () => {
+    const { container } = render(
+      <BrandingSettings
+        value={{ ...defaultValue, logoFile: 'https://example.com/logo.png' }}
+        onChange={mockOnChange}
+      />,
+    )
+    fireEvent.change(logoInput(container), {
+      target: { files: [fileOfSize('brand.pdf', 'application/pdf', 1024)] },
+    })
+    expect(screen.getByAltText('Company logo preview')).toBeInTheDocument()
+    expect(mockOnChange).not.toHaveBeenCalled()
+  })
+
+  it('removes the logo: clears the form value and the pending file', () => {
+    const onLogoFileSelected = jest.fn()
+    render(
+      <BrandingSettings
+        value={{ ...defaultValue, logoFile: 'https://example.com/logo.png' }}
+        onChange={mockOnChange}
+        onLogoFileSelected={onLogoFileSelected}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }))
+
+    expect(mockOnChange).toHaveBeenCalledWith(expect.objectContaining({ logoFile: null }))
+    expect(onLogoFileSelected).toHaveBeenCalledWith(null)
   })
 })
 

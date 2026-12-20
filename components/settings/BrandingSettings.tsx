@@ -1,8 +1,8 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import Image from "next/image";
-import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import CompanyLogoField from "./CompanyLogoField";
 import type { BrandingSettingsForm } from "./SettingsDetials";
 
 const isHexColor = (value: string) => /^#([0-9A-Fa-f]{6})$/.test(value);
@@ -24,9 +24,7 @@ const BrandingSettings = ({
   onChange,
   onLogoFileSelected,
 }: BrandingSettingsProps) => {
-  const logoInputRef = useRef<HTMLInputElement>(null);
   const signaturePickerRef = useRef<HTMLInputElement>(null);
-  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -36,15 +34,21 @@ const BrandingSettings = ({
     };
   }, [value.logoFile]);
 
-  const handleLogoUpload = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
+  const handleLogoAccepted = (file: File) => {
     if (isObjectUrl(value.logoFile)) {
       URL.revokeObjectURL(value.logoFile as string);
     }
     onChange({ ...value, logoFile: URL.createObjectURL(file) });
     onLogoFileSelected?.(file);
+  };
+
+  // Clears the saved logo as well as a pending one: the next save stores no logo.
+  const handleLogoRemove = () => {
+    if (isObjectUrl(value.logoFile)) {
+      URL.revokeObjectURL(value.logoFile as string);
+    }
+    onChange({ ...value, logoFile: null });
+    onLogoFileSelected?.(null);
   };
 
   const handleHexChange = (
@@ -68,60 +72,13 @@ const BrandingSettings = ({
         Branding
       </h2>
 
-      <div className="mt-8">
-        <p className={labelClass}>Company Logo</p>
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => logoInputRef.current?.click()}
-            className="theme-light-proof flex h-[104px] w-[104px] items-center justify-center overflow-hidden rounded-md border border-[#e4e4e4] bg-[#e8ebf0] text-[#c7ccd6] hover:border-primary/50"
-            aria-label="Upload company logo"
-          >
-            {value.logoFile && value.logoFile !== failedLogoUrl ? (
-              <Image
-                src={value.logoFile}
-                alt="Company logo preview"
-                className="h-full w-full object-contain p-2"
-                width={104}
-                height={104}
-                priority
-                unoptimized
-                onError={() => setFailedLogoUrl(value.logoFile)}
-              />
-            ) : (
-              <svg
-                width="48"
-                height="48"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="8" r="3.2" fill="currentColor" />
-                <path
-                  d="M5 18.5C5 15.8 8.1 14 12 14C15.9 14 19 15.8 19 18.5V20H5V18.5Z"
-                  fill="currentColor"
-                />
-              </svg>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => logoInputRef.current?.click()}
-            className="rounded-md border border-[#e4e4e4] bg-white px-4 py-2 text-sm font-semibold text-[#222628] hover:bg-[#f4f7ff]"
-          >
-            {value.logoFile ? "Change" : "Upload"}
-          </button>
-
-          <input
-            ref={logoInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleLogoUpload}
-            className="hidden"
-          />
-        </div>
+      <div className="mt-8 grid grid-cols-1 gap-x-7 md:grid-cols-2">
+        <CompanyLogoField
+          logoUrl={value.logoFile}
+          onFileAccepted={handleLogoAccepted}
+          onRemove={handleLogoRemove}
+          labelClassName={labelClass}
+        />
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-x-7 gap-y-6 md:grid-cols-2">

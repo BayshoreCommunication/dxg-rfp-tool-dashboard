@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
     ],
   },
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  experimental: {
+    serverActions: {
+      // The default is 1 MB, which a company logo (up to 4 MB, see CompanyLogoField) outgrows.
+      bodySizeLimit: "5mb",
+    },
+  },
   devIndicators: {
     position: "bottom-right",
   },
