@@ -26,11 +26,22 @@ describe("SettingsTabs", () => {
       ["Vendors", "/settings/vendors"],
       ["Templates", "/settings/templates"],
       ["Plan & billing", "/settings/billing"],
+      ["Usage", "/settings/usage"],
     ]);
     expect(screen.getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page");
   });
 
-  test("leaves out Vendors and Templates for a Viewer", () => {
+  test.each([["organization_admin"], ["dxg_admin"]])("shows Usage to %s", (role) => {
+    renderAs([role]);
+    expect(tabs().map((tab) => tab.textContent)).toContain("Usage");
+  });
+
+  test.each([["planner"], ["team_manager"], ["dxg_producer"]])("leaves Usage out for %s", (role) => {
+    renderAs([role]);
+    expect(tabs().map((tab) => tab.textContent)).not.toContain("Usage");
+  });
+
+  test("leaves out Vendors, Templates and Usage for a Viewer", () => {
     renderAs(["viewer"]);
     expect(tabs().map((tab) => tab.textContent)).toEqual(["General", "Security", "Plan & billing"]);
   });
@@ -38,6 +49,7 @@ describe("SettingsTabs", () => {
   test.each([
     ["/settings/audit", "Security"],
     ["/settings/billing", "Plan & billing"],
+    ["/settings/usage", "Usage"],
   ])("marks the right tab on %s", (pathname, label) => {
     mockPathname = pathname;
     renderAs(["owner"]);
