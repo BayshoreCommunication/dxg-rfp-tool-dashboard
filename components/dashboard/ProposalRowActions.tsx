@@ -70,7 +70,7 @@ export default function ProposalRowActions({ proposal, actions, editHref, viewHr
         reloadList();
       } else if (result.code === PLAN_LIMIT_REACHED) {
         // The plan's limit is a plan state, not a failure (ORG-602).
-        toast.info(result.message || "Your plan's proposal limit is reached. Contact us to upgrade.");
+        toast.info(result.message || "Your plan's proposal limit is reached. See Plan & billing to upgrade.");
         setCopying(false);
         reloadList();
       } else {

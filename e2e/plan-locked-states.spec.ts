@@ -64,7 +64,7 @@ const check = async (page: Page, testInfo: TestInfo, region: Locator, selector: 
   expect(problems.get(page)).toEqual([]);
 };
 
-// A locked screen is a designed state: the lock card, the count, "Contact us" - and nothing
+// A locked screen is a designed state: the lock card, the count, "See plans" - and nothing
 // about any vendor, no error banner, no raw refusal.
 const expectLocked = async (
   page: Page,
@@ -80,7 +80,7 @@ const expectLocked = async (
   if (expected.count === null) await expect(locked.getByTestId("plan-locked-count")).toHaveCount(0);
   else await expect(locked.getByTestId("plan-locked-count")).toHaveText(expected.count);
   if (expected.rfpTitle) await expect(locked).toContainText(expected.rfpTitle);
-  await expect(locked.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/support");
+  await expect(locked.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/settings/billing");
   await expect(locked).toContainText("Free trial");
 
   const main = (await page.getByRole("main").first().textContent()) ?? "";
@@ -107,12 +107,12 @@ test("Free trial: the proposal counter, and the create button at the limit", asy
   const limit = page.getByTestId("rfp-limit");
   await expect(limit).toBeVisible();
   await expect(limit.getByTestId("rfp-usage")).toHaveText("2 of 2 proposals used.");
-  await expect(limit).toContainText("Your plan includes 2 proposals and your organization has used both. Deleting a proposal doesn't free one up. Contact us to upgrade.");
+  await expect(limit).toContainText("Your plan includes 2 proposals and your organization has used both. Deleting a proposal doesn't free one up.");
   const button = limit.getByRole("button", { name: "New Proposal" });
   await expect(button).toBeDisabled();
   await expect(button).toHaveAccessibleDescription(/2 of 2 proposals used/);
   await expect(page.getByRole("main").getByRole("link", { name: "New Proposal" })).toHaveCount(0);
-  await expect(limit.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/support");
+  await expect(limit.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/settings/billing");
   await check(page, testInfo, limit, '[data-testid="rfp-limit"]', "dashboard-at-limit");
 
   // The RFP list page carries the same button and message.
@@ -125,7 +125,7 @@ test("Free trial: the proposal counter, and the create button at the limit", asy
   const reached = page.getByTestId("rfp-limit-reached");
   await expect(reached.getByRole("heading", { level: 1 })).toHaveText("You’ve reached your plan’s proposal limit");
   await expect(reached.getByTestId("rfp-usage")).toHaveText("2 of 2 proposals used");
-  await expect(reached.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/support");
+  await expect(reached.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/settings/billing");
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   await check(page, testInfo, reached, '[data-testid="rfp-limit-reached"]', "create-at-limit");
 });

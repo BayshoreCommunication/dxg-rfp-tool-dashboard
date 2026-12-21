@@ -99,7 +99,7 @@ it('at the plan limit shows the upgrade prompt, not an error', async () => {
   const limit = await screen.findByRole('status')
   expect(limit).toHaveTextContent("You've reached your plan's proposal limit")
   expect(limit).toHaveTextContent('Your organization has created 2 of the 2 proposals its plan includes.')
-  expect(within(limit).getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/support')
+  expect(within(limit).getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/settings/billing')
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Create proposal' })).not.toBeInTheDocument()
   expect(mockPush).not.toHaveBeenCalled()

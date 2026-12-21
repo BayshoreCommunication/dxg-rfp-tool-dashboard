@@ -7,7 +7,9 @@
 export type BillingInterval = "month" | "year";
 export const BILLING_INTERVALS: readonly BillingInterval[] = ["month", "year"];
 export type BillingStatus = "none" | "active" | "past_due" | "canceled";
-export type Meter = { used: number; limit: number | null };
+/** `enforced`: reaching the limit refuses the action today (false while its plan check is report
+    only, and from a server that doesn't say). */
+export type Meter = { used: number; limit: number | null; enforced?: boolean };
 export type PlanPrice = { amountCents: number; currency: string; buyable: boolean };
 export type OfferedPlan = {
   key: string;
@@ -54,7 +56,7 @@ const meterOf = (value: unknown): Meter | null => {
   if (!isRecord(value)) return null;
   const used = count(value.used);
   if (used === null) return null;
-  return { used, limit: value.limit === null ? null : count(value.limit) };
+  return { used, limit: value.limit === null ? null : count(value.limit), enforced: value.enforced === true };
 };
 
 const limitsOf = (value: unknown): OfferedPlan["limits"] => {

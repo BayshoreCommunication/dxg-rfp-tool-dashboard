@@ -45,4 +45,17 @@ describe("ConversationError", () => {
       screen.getByText("Assistant is busy right now"),
     ).toBeInTheDocument();
   });
+
+  test.each([true, false])("a plan refusal offers the plans instead of a retry (compact: %s)", (compact) => {
+    render(
+      <ConversationError
+        {...props}
+        compact={compact}
+        error={{ code: "PLAN_LIMIT_REACHED", message: "AI credits used up. The Owner can upgrade on Plan & billing.", retryable: true }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/settings/billing");
+    expect(screen.queryByRole("button", { name: /retry|try again/i })).not.toBeInTheDocument();
+    if (compact) expect(screen.getByText("AI credits used up")).toBeInTheDocument();
+  });
 });

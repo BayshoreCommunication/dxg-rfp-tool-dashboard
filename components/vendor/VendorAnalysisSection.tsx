@@ -10,6 +10,7 @@ import {
 } from "@/app/actions/vendorAnalysis";
 import { nextPollDelay } from "@/lib/asyncOperations";
 import ExportDownloadButton from "@/components/exports/ExportDownloadButton";
+import { planRefusalMessage } from "@/lib/billing/limits";
 
 const storageKey = (responseId: string) => `rfpilot:vendor-analysis:${responseId}`;
 const terminalStatuses = ["succeeded", "failed", "cancelled", "dead_letter"];
@@ -19,6 +20,8 @@ const failureMessages: Record<string, string> = {
     "This response has no analyzable text or scanned documents.",
 };
 const describeFailure = (safeErrorCode: string | null) =>
+  // A background analysis stopped by the plan: always the AI credit allowance.
+  (safeErrorCode === "PLAN_LIMIT_REACHED" ? planRefusalMessage({ code: safeErrorCode, limitKey: "aiCredits" }) : null) ??
   failureMessages[safeErrorCode ?? ""] ??
   "The analysis could not be completed. You can run it again, or review the response manually.";
 

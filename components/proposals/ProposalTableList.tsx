@@ -505,7 +505,7 @@ export default function ProposalTableList({
         onRefreshCounts?.();
       } else if (result.code === PLAN_LIMIT_REACHED) {
         // The plan's proposal limit is a plan state, not a failure (ORG-602): a copy counts as a new proposal.
-        toast.info(result.message || "Your plan's proposal limit is reached. Contact us to upgrade.");
+        toast.info(result.message || "Your plan's proposal limit is reached. See Plan & billing to upgrade.");
         setCopyModalProposal(null);
       } else {
         toast.error(result.message || "Failed to save copy.");

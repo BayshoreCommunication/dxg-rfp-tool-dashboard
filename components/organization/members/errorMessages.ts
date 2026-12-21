@@ -1,6 +1,8 @@
 // Backend error codes from the members, teams and invitations APIs, as messages people can act
 // on. Raw codes never reach the screen.
 
+import { planRefusalMessage } from "@/lib/billing/limits";
+
 type ErrorLike = { code?: string; message?: string; status?: number; details?: Record<string, unknown> };
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -89,6 +91,9 @@ const MESSAGES: Record<string, string | ((e: ErrorLike) => string)> = {
 };
 
 export const orgErrorMessage = (error: ErrorLike, fallback = "Something went wrong. Try again."): string => {
+  // A plan limit (seats on reactivate, teams on create) is not a permission problem.
+  const plan = planRefusalMessage(error);
+  if (plan) return plan;
   const entry = error.code ? MESSAGES[error.code] : undefined;
   if (typeof entry === "function") return entry(error);
   if (typeof entry === "string") return entry;

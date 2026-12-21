@@ -21,9 +21,8 @@ import {
   type RfpTemplate,
 } from "./templateModel";
 
-// Where "Contact us" leads until paid plans and checkout exist: the in-app support desk (the
-// same place the ORG-602 limit states send people).
-const CONTACT_HREF = "/support";
+// Where the upgrade prompt leads: Plan & billing (subscriptions phase 4c), as every limit state does.
+const PLANS_HREF = "/settings/billing";
 const PICKER_LIMIT = 200;
 
 // Where a new RFP opens: the assistant workspace when conversations are on, the editor otherwise.
@@ -41,7 +40,7 @@ export function TemplatePlanLimit({ limit }: { limit: PlanLimit }) {
         {planLimitSummary(limit)} Starting a proposal from a template counts as a new proposal, and deleting a proposal doesn&apos;t free one up.
       </p>
       <p className="mt-3 text-sm text-amber-900">
-        <Link href={CONTACT_HREF} className="font-semibold underline underline-offset-2 hover:text-amber-950">Contact us</Link> to upgrade your plan.
+        <Link href={PLANS_HREF} className="font-semibold underline underline-offset-2 hover:text-amber-950">See plans</Link> to upgrade.
       </p>
     </div>
   );

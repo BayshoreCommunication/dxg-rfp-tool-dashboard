@@ -1,11 +1,15 @@
 "use server";
 
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 
 import { BACKEND_URL as API_URL } from "@/lib/config";
 
 type ApiResponse = {
   success: boolean;
+  status?: number;
+  /** PLAN_FEATURE_LOCKED when the plan doesn't include sending to vendors (subscriptions phase 4c). */
+  code?: string;
   message?: string;
   data?: unknown;
   pagination?: unknown;
@@ -35,7 +39,8 @@ export async function sendProposalEmailAction(
     const data = await res.json();
     return {
       success: res.ok,
-      message: data.message || (res.ok ? "Email sent" : "Send failed"),
+      ...(res.ok ? {} : { status: res.status, code: typeof data.code === "string" ? data.code : undefined }),
+      message: res.ok ? data.message || "Email sent" : planRefusalMessage(data) ?? (data.message || "Send failed"),
       data: data.data,
     };
   } catch (error: unknown) {

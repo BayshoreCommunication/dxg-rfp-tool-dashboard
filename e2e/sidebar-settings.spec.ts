@@ -217,7 +217,7 @@ test("the sidebar groups Team and Settings under Workspace and shows the plan ca
     const card = sidebar.getByRole("region", { name: "Your plan" });
     await expect(card).toContainText("Free trial");
     await expect(card).toContainText("1 of 2 proposals used");
-    await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/support");
+    await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/settings/billing");
     await expect(sidebar.getByRole("button", { name: /account menu for/ })).toContainText("Owner");
 
     for (const theme of ["light", "dark"] as const) {
@@ -256,7 +256,7 @@ test.describe("phone", () => {
       await page.getByRole("button", { name: /mobile account menu for/ }).click();
       const card = page.locator("#mobile-account-menu-panel").getByRole("region", { name: "Your plan" });
       await expect(card).toContainText("1 of 2 proposals used");
-      await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/support");
+      await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/settings/billing");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       for (const theme of ["light", "dark"] as const) {
         await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");

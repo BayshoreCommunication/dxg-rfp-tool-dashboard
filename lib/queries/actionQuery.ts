@@ -81,6 +81,8 @@ export const queryKeys = {
   teams: ["org", "teams"] as const,
   pendingInvitations: ["org", "invitations", "pending"] as const,
   entitlements: ["org", "entitlements"] as const,
+  // The Plan & billing summary: the limit banners (phase 4c) and the invite dialog's seat count.
+  billingSummary: ["org", "billing", "summary"] as const,
   settings: ["settings", "general"] as const,
   organizationProfile: ["settings", "organization"] as const,
   twoFactor: ["security", "two-factor"] as const,

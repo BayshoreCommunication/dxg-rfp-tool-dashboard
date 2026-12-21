@@ -1,6 +1,6 @@
 import { Lock } from "lucide-react";
 import Link from "next/link";
-import { LOCKED_FEATURE_COPY, UPGRADE_CONTACT_HREF } from "@/lib/entitlements/entitlements";
+import { LOCKED_FEATURE_COPY, UPGRADE_HREF } from "@/lib/entitlements/entitlements";
 
 // Shown in place of the vendor invitation composer when the organization's plan has no vendor
 // responses (2026-12-01): inviting a vendor asks for a response, so the backend refuses it.
@@ -20,10 +20,10 @@ export default function VendorInvitationsLocked() {
       </h2>
       <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">{copy.body}</p>
       <Link
-        href={UPGRADE_CONTACT_HREF}
+        href={UPGRADE_HREF}
         className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-sky-700 px-5 text-sm font-bold text-white hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
       >
-        Contact us
+        See plans
       </Link>
     </section>
   );
