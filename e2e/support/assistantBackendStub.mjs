@@ -6,6 +6,7 @@ import { handleAuditLog } from './auditLogFixture.mjs';
 import { handleVendorList } from './vendorListFixture.mjs';
 import { handleSecurityPage } from './securityPageFixture.mjs';
 import { handlePlanEntitlements } from './planEntitlementsFixture.mjs';
+import { handleBillingSummary, resetBillingSummary } from './billingSummaryFixture.mjs';
 import { handleProposalTemplates } from './proposalTemplatesFixture.mjs';
 import { handleSettings, resetSettings } from './settingsFixture.mjs';
 import { handleOrganizationBlocked, resetOrganizationBlocked } from './organizationBlockedFixture.mjs';
@@ -187,6 +188,8 @@ const server = http.createServer(async (request, response) => {
   // ORG-607: vendor list, its role accounts and the send step (vendorListFixture.mjs).
   if (await handleVendorList(request, response, url)) return;
   if (await handlePlanEntitlements(request, response, url)) return;
+  // Subscriptions phase 4a: the Plan & billing page (billingSummaryFixture.mjs).
+  if (await handleBillingSummary(request, response, url)) return;
   // ORG-605: RFP templates and the plan limit on starting an RFP from one (proposalTemplatesFixture.mjs).
   if (await handleProposalTemplates(request, response, url)) return;
 
@@ -210,6 +213,7 @@ const server = http.createServer(async (request, response) => {
     pendingDeletions.clear();
     resetSettings();
     resetOrganizationBlocked();
+    resetBillingSummary();
     json(response, 200, { reset: true });
     return;
   }
