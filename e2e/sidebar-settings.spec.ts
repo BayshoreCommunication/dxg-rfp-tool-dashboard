@@ -39,7 +39,7 @@ test("Settings is a set of pages with tabs, and Team & access is its own page", 
   await expect(tabs.getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page");
   await page.screenshot({ path: testInfo.outputPath("settings-general.png"), fullPage: true });
 
-  await expect(tabs.getByRole("link")).toHaveText(["General", "Security", "Vendors", "Templates", "Plan & billing"]);
+  await expect(tabs.getByRole("link")).toHaveText(["General", "Security", "Vendors", "Templates", "Plan & billing", "Usage"]);
 
   // Team & access is its own Workspace page, not a Settings tab.
   const workspace = sidebar.getByRole("group", { name: "Workspace" });

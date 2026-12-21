@@ -19,6 +19,8 @@ const VENDORS: SettingsSection = { href: "/settings/vendors", label: "Vendors" }
 // ORG-605: every role that can use proposal templates (not a Viewer).
 const TEMPLATES: SettingsSection = { href: "/settings/templates", label: "Templates" };
 const BILLING: SettingsSection = { href: "/settings/billing", label: "Plan & billing" };
+// Subscriptions phase 4b (D4): the Owner and Admins only.
+const USAGE: SettingsSection = { href: "/settings/usage", label: "Usage" };
 
 export const isSectionActive = (section: SettingsSection, pathname: string): boolean =>
   [section.href, ...(section.alsoMatches ?? [])].some(
@@ -29,6 +31,7 @@ export function useSettingsSections(): SettingsSection[] {
   const access = useSettingsAccess();
   const showVendors = access?.vendors.canRead ?? false;
   const showTemplates = access?.templates.canUse ?? false;
+  const showUsage = access?.usage.canRead ?? false;
   return useMemo(
     () => [
       GENERAL,
@@ -36,7 +39,8 @@ export function useSettingsSections(): SettingsSection[] {
       ...(showVendors ? [VENDORS] : []),
       ...(showTemplates ? [TEMPLATES] : []),
       BILLING,
+      ...(showUsage ? [USAGE] : []),
     ],
-    [showVendors, showTemplates],
+    [showVendors, showTemplates, showUsage],
   );
 }
