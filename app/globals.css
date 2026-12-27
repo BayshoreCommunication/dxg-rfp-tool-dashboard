@@ -83,10 +83,10 @@
   --dxg-app-text: #0f172a;
   --dxg-app-text-muted: #64748b;
   --dxg-danger-surface: #fff1f2;
-  --dxg-danger-text: #e11d48;
+  --dxg-danger-text: #be123c;
   --dxg-danger-border: #fecdd3;
   --dxg-warning-surface: #fffbeb;
-  --dxg-warning-text: #d97706;
+  --dxg-warning-text: #b45309;
   --dxg-warning-border: #fde68a;
   --dxg-warning-gradient: linear-gradient(to right, #fffbeb, #fff7ed);
   --dxg-stat-tile: linear-gradient(to bottom, #ffffff, #f8fafc);

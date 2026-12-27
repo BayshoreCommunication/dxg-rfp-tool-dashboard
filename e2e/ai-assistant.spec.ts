@@ -225,7 +225,7 @@ test("opens contextual AI help from a proposal field and streams the answer", as
 
 test("streams a response, persists history, starts a new chat, and remains responsive", async ({
   page,
-}, testInfo) => {
+}) => {
   await expect(
     page.getByRole("button", { name: "Hide AI Assistant popup" }),
   ).toHaveAttribute("aria-expanded", "true");
