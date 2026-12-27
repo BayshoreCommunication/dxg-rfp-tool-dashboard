@@ -705,7 +705,7 @@ export default function ProposalTableList({
                 : isExpired
                 ? "bg-rose-50 border-rose-200 text-rose-600"
                 : isEffectivelyActive
-                ? "bg-emerald-50 text-emerald-600 border-emerald-200"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                 : "bg-slate-100 text-slate-500 border-slate-200";
               const statusDotClass = isSavedDraft
                 ? "bg-violet-400"
@@ -829,7 +829,7 @@ export default function ProposalTableList({
                         )}
                       </h3>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-slate-400">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-slate-500">
                         {isArchiveView
                           ? archivedDate && (
                               <span className="flex items-center gap-1 whitespace-nowrap">
@@ -866,7 +866,7 @@ export default function ProposalTableList({
                               className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                                 isExpired
                                   ? "border border-rose-100 bg-rose-50 text-rose-500"
-                                  : "border border-emerald-100 bg-emerald-50 text-emerald-600"
+                                  : "border border-emerald-100 bg-emerald-50 text-emerald-700"
                               }`}
                             >
                               {expiryMeta.expiryLabel}
@@ -900,7 +900,7 @@ export default function ProposalTableList({
                           <span className="text-base font-black leading-none text-slate-800">
                             {views}
                           </span>
-                          <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                          <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
                             views
                           </span>
                         </div>
@@ -1041,7 +1041,7 @@ export default function ProposalTableList({
                         <div className="mt-2 h-3 w-1/4 rounded bg-slate-100 animate-pulse" />
                       </div>
                     ))}
-                    <p className="flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+                    <p className="flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-slate-500">
                       <Loader2 size={12} className="animate-spin" />
                       Loading more
                     </p>
@@ -1053,7 +1053,7 @@ export default function ProposalTableList({
                   <button
                     type="button"
                     onClick={loadMore}
-                    className="mx-auto block rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-slate-400 transition-colors hover:text-slate-700"
+                    className="mx-auto block rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-slate-500 transition-colors hover:text-slate-700"
                   >
                     Load more proposals
                   </button>
@@ -1062,7 +1062,7 @@ export default function ProposalTableList({
             )}
 
             {!hasMore && (pagination.total ?? 0) > PER_PAGE && (
-              <p className="text-center text-[11px] font-medium text-slate-400">
+              <p className="text-center text-[11px] font-medium text-slate-500">
                 All {pagination.total} proposals loaded
               </p>
             )}

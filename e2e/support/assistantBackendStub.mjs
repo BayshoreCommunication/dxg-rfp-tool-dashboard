@@ -9,6 +9,7 @@ import { handlePlanEntitlements } from './planEntitlementsFixture.mjs';
 import { handleBillingSummary, resetBillingSummary } from './billingSummaryFixture.mjs';
 import { handleUsageReport } from './usageReportFixture.mjs';
 import { handleProposalTemplates } from './proposalTemplatesFixture.mjs';
+import { handleVendorWorkspace } from './vendorWorkspaceFixture.mjs';
 import { handleSettings, resetSettings } from './settingsFixture.mjs';
 import { handleOrganizationBlocked, resetOrganizationBlocked } from './organizationBlockedFixture.mjs';
 
@@ -193,6 +194,8 @@ const server = http.createServer(async (request, response) => {
   if ((await import('./usersPageFixture.mjs')).handleUsersPage(request, response, url)) return;
   // ORG-607: vendor list, its role accounts and the send step (vendorListFixture.mjs).
   if (await handleVendorList(request, response, url)) return;
+  // The public vendor response page (vendorWorkspaceFixture.mjs).
+  if (handleVendorWorkspace(request, response, url)) return;
   if (await handlePlanEntitlements(request, response, url)) return;
   // Subscriptions phase 4a: the Plan & billing page (billingSummaryFixture.mjs).
   if (await handleBillingSummary(request, response, url)) return;

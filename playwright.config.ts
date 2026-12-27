@@ -11,7 +11,8 @@ export default defineConfig({
   testIgnore: ["**/proposal-onboarding.spec.ts", "**/proposal-entry.spec.ts", "**/proposal-builder-save.spec.ts", "**/proposal-qa.spec.ts"],
   fullyParallel: false,
   workers: 1,
-  timeout: 30_000,
+  // The dev server compiles each route on first visit, which alone can take 30 s on a CI machine.
+  timeout: 60_000,
   expect: {
     timeout: 8_000,
   },

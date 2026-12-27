@@ -153,7 +153,7 @@ export default function AuditLogSettings({ initialPage, initialError, options, m
 
   return (
     <div className="space-y-6" data-testid="audit-log">
-      <Link href="/settings/security" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
+      <Link href="/settings/security" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
         <ArrowLeft size={12} aria-hidden="true" /> Security
       </Link>
       <section className={sectionClass} aria-labelledby="audit-log-title">

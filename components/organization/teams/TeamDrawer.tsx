@@ -186,7 +186,7 @@ export default function TeamDrawer({ team, members, onClose, onChanged, onRename
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          className="rounded px-2 py-1 text-xs font-semibold text-[#218ccb] hover:bg-sky-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
+                          className="rounded px-2 py-1 text-xs font-semibold text-[#0076b4] hover:bg-sky-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
                           disabled={busyKey !== null || (!entry.isManager && !eligible)}
                           title={!entry.isManager && !eligible ? "Only members with the Team Manager role can manage a team." : undefined}
                           onClick={() => run(`mgr-${entry.userId}`, () => setTeamManagerAction(team.id, entry.userId, !entry.isManager),

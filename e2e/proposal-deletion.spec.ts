@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
   await page.request.post(fixtureUrl, { data: { seed: true } });
   await page.goto("/sign-in");
   await page.getByPlaceholder("name@company.com").fill("assistant-e2e@example.com");
+  await page.getByRole("button", { name: "Continue with email" }).click();
   await page.locator('input[type="password"]').fill("assistant-e2e-password");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
