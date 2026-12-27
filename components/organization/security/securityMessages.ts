@@ -1,3 +1,5 @@
+import { planRefusalMessage } from "@/lib/billing/limits";
+
 /* Human messages for the backend's two-factor, organization security and
    domain error codes (ORG-303/304/305). Raw codes never reach the screen. */
 
@@ -67,6 +69,12 @@ export const securityErrorMessage = (
   context: SecurityErrorContext,
   status?: number,
 ): string => {
+  // The plan, not the role (subscriptions phase 4c): saving or testing SSO needs the plan's
+  // Microsoft sign-in feature.
+  const plan = code === "PLAN_FEATURE_LOCKED" || code === "PLAN_LIMIT_REACHED"
+    ? planRefusalMessage({ code, ...(context === "sso" ? { feature: "microsoftSso" } : {}) })
+    : null;
+  if (plan) return plan;
   if (code && COMMON[code]) {
     // A plain 403 on a domain or org setting means the role can't do it.
     if (code === "FORBIDDEN" && context !== "reset") {

@@ -350,7 +350,7 @@ describe("RoleDashboard", () => {
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription(/2 of 2 proposals used\. Your plan includes 2 proposals and your organization has used both\./);
     const limit = within(screen.getByTestId("rfp-limit"));
-    expect(limit.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/support");
+    expect(limit.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/settings/billing");
     expect(screen.getByTestId("rfp-limit")).not.toHaveTextContent(RFP_NOUN);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

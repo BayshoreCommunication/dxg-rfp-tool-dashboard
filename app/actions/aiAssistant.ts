@@ -1,5 +1,7 @@
 "use server";
 
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 import {
@@ -87,7 +89,7 @@ const request = async <T>(
         success: false,
         code,
         message:
-          safeMessages[code] ?? unknownFailureMessage(responseCorrelation),
+          planRefusalMessage(body) ?? safeMessages[code] ?? unknownFailureMessage(responseCorrelation),
         correlationId: responseCorrelation,
         retryable: body.retryable === true || response.status >= 500,
         ...(retryAfterSeconds ? { retryAfterSeconds } : {}),

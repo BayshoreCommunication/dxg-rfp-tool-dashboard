@@ -174,3 +174,11 @@ describe("txtRecordHost", () => {
     expect(txtRecordHost("eu.acme.com")).toEqual({ host: "eu.acme.com", isApex: false });
   });
 });
+
+describe("plan refusals on security settings (subscriptions phase 4c)", () => {
+  test("SSO locked by the plan is not shown as a role problem", () => {
+    expect(securityErrorMessage("PLAN_FEATURE_LOCKED", "sso", 403))
+      .toBe("Microsoft sign-in isn't included in your plan. The Owner can upgrade on Plan & billing.");
+    expect(securityErrorMessage("FORBIDDEN", "sso", 403)).toBe("Only Owners and Admins can change this.");
+  });
+});

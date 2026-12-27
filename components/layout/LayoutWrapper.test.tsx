@@ -23,6 +23,11 @@ jest.mock("@/components/layout/Sidebar", () => ({
   ),
 }));
 
+jest.mock("@/components/layout/UsageBanner", () => ({
+  __esModule: true,
+  default: () => <div data-testid="usage-banner" />,
+}));
+
 jest.mock("@/components/support/SupportFab", () => ({
   __esModule: true,
   default: () => <div data-testid="support-fab" />,

@@ -164,7 +164,7 @@ test("planner: at the plan limit, starting from a template shows the upgrade pro
   const limit = picker.getByRole("status");
   await expect(limit).toContainText("You've reached your plan's proposal limit");
   await expect(limit).toContainText("Your organization has created 2 of the 2 proposals its plan includes.");
-  await expect(limit.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/support");
+  await expect(limit.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/settings/billing");
   await expect(picker.getByRole("alert")).toHaveCount(0);
   await expect(picker.getByRole("button", { name: "Create proposal" })).toHaveCount(0);
   await check(page, testInfo, "planner-template-plan-limit", picker);

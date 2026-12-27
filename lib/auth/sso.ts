@@ -175,6 +175,10 @@ export const SSO_ERROR_MESSAGES: Record<string, string> = {
   ORGANIZATION_SETUP_REQUIRED: ORGANIZATION_SETUP_REQUIRED_MESSAGE,
   ORGANIZATION_BLOCKED: ORGANIZATION_BLOCKED_MESSAGE,
   USER_BLOCKED: "Your account has been blocked. Please contact support.",
+  // The organization's plan (subscriptions phase 4c). On sign-in and on accepting an invitation
+  // the only plan limit that applies is seats.
+  PLAN_LIMIT_REACHED: "Your organization has no seats left on its plan. Ask its Owner to free a seat or upgrade.",
+  PLAN_FEATURE_LOCKED: "Your organization's plan doesn't include Microsoft sign-in. Sign in with your email and password, or ask its Owner to upgrade.",
   MEMBERSHIP_INACTIVE:
     "Your organization membership isn't active. Contact your organization's admin.",
   MEMBER_DEACTIVATED:

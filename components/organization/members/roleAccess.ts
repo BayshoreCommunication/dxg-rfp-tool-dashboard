@@ -236,9 +236,9 @@ export const ROLE_ACCESS_GROUPS: readonly RoleAccessGroup[] = [
       {
         id: "plan-change",
         capability: "Change the plan",
-        note: "RFPilot changes plans on request. Contact us to upgrade.",
-        source: "docs/API.md Plan management for RFPilot staff (ORG-603): staff only",
-        access: { owner: no, organization_admin: no, team_manager: no, planner: no, viewer: no },
+        note: "The Owner subscribes and changes the plan on Plan & billing. Plans that can't be bought online are changed by RFPilot on request.",
+        source: "routes/billingRoute.ts POST /billing/checkout and /billing/portal (billing:manage)",
+        access: { owner: yes, organization_admin: no, team_manager: no, planner: no, viewer: no },
       },
     ],
   },

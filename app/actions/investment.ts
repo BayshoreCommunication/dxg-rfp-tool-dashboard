@@ -1,4 +1,6 @@
 "use server";
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 
@@ -494,6 +496,7 @@ const call = async (
         success: false,
         code,
         message:
+          planRefusalMessage(body) ??
           safeMessages[code] ??
           String(body.title || "Investment guidance could not be completed."),
       };

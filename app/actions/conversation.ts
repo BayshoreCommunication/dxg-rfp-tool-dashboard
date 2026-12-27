@@ -1,5 +1,7 @@
 "use server";
 
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 
@@ -61,7 +63,7 @@ const request = async <T>(path: string, init?: RequestInit, parse?: (value: unkn
       // backend (e.g. "Candidate date must use the YYYY-MM-DD format.") that
       // the guided question flow shows verbatim so it can re-ask.
       const detail = detailMessageCodes.has(code) && typeof body.title === "string" && body.title.length > 0 && body.title.length <= 300 ? body.title : null;
-      return { success: false, code, message: safeMessages[code] ?? detail ?? unknownFailureMessage(responseCorrelation), correlationId: responseCorrelation };
+      return { success: false, code, message: planRefusalMessage(body) ?? safeMessages[code] ?? detail ?? unknownFailureMessage(responseCorrelation), correlationId: responseCorrelation };
     }
     const value = parse ? parse(body.data) : body.data as T;
     if (value === null || value === undefined) return { success: false, code: "INVALID_RESPONSE", message: "The service returned an unexpected response.", correlationId: responseCorrelation };

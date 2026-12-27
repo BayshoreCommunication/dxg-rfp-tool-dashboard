@@ -1,5 +1,6 @@
 "use server";
 
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { revalidatePath } from "next/cache";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 import { BACKEND_URL } from "@/lib/config";
@@ -54,7 +55,7 @@ const call = async <T,>(path: string, init?: RequestInit): Promise<SupportResult
     if (!response.ok || !body?.success) {
       return {
         success: false,
-        message: body?.message || "We couldn't reach RFPilot support right now. Please try again.",
+        message: planRefusalMessage(body) ?? (body?.message || "We couldn't reach RFPilot support right now. Please try again."),
         code: body?.code,
       };
     }

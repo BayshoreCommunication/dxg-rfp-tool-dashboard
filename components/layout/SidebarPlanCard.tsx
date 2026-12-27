@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  UPGRADE_CONTACT_HREF,
+  UPGRADE_HREF,
   planName,
   rfpUsageLabel,
   rfpUsageOf,
@@ -91,7 +91,7 @@ export default function SidebarPlanCard({
 
       {usage && canUpgrade && (
         <Link
-          href={UPGRADE_CONTACT_HREF}
+          href={UPGRADE_HREF}
           className="mt-2.5 inline-flex items-center gap-1 rounded-md text-xs font-bold text-brand-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-[#7dd3fc]"
         >
           Upgrade

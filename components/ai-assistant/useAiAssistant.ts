@@ -9,6 +9,7 @@ import {
   restoreAssistantThreadAction,
 } from "@/app/actions/aiAssistant";
 import { consumeAssistantStream } from "@/lib/aiAssistant/stream";
+import { planRefusalMessage } from "@/lib/billing/limits";
 import {
   ASSISTANT_MESSAGE_MAX_LENGTH,
   isRecord,
@@ -375,7 +376,13 @@ export const aiAssistantReducer = (
       const partial = failedStreamingMessage(state, event);
       const error: AssistantUiError = {
         code: event.code,
-        message: event.message,
+        // A plan refusal mid-stream is the AI credit allowance; the stream carries no numbers.
+        message:
+          planRefusalMessage(
+            event.code === "PLAN_LIMIT_REACHED"
+              ? { code: event.code, limitKey: "aiCredits" }
+              : { code: event.code },
+          ) ?? event.message,
         correlationId: event.correlationId,
         retryable: event.retryable,
         ...(event.retryAfterSeconds
@@ -525,11 +532,12 @@ const safeHttpError = async (response: Response): Promise<AssistantUiError> => {
   return {
     code,
     message:
-      typeof body.title === "string" &&
+      planRefusalMessage(body) ??
+      (typeof body.title === "string" &&
       body.title.length > 0 &&
       body.title.length <= 300
         ? body.title
-        : safeFallback,
+        : safeFallback),
     ...(correlationId ? { correlationId } : {}),
     retryable: body.retryable === true || response.status >= 500,
     ...(retryAfterSeconds ? { retryAfterSeconds } : {}),

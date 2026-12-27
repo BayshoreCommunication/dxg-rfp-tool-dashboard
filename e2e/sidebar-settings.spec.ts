@@ -39,7 +39,7 @@ test("Settings is a set of pages with tabs, and Team & access is its own page", 
   await expect(tabs.getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page");
   await page.screenshot({ path: testInfo.outputPath("settings-general.png"), fullPage: true });
 
-  await expect(tabs.getByRole("link")).toHaveText(["General", "Security", "Vendors", "Templates", "Plan & billing"]);
+  await expect(tabs.getByRole("link")).toHaveText(["General", "Security", "Vendors", "Templates", "Plan & billing", "Usage"]);
 
   // Team & access is its own Workspace page, not a Settings tab.
   const workspace = sidebar.getByRole("group", { name: "Workspace" });
@@ -84,7 +84,7 @@ test("Settings is a set of pages with tabs, and Team & access is its own page", 
   await tabs.getByRole("link", { name: "Plan & billing" }).click();
   await expect(page).toHaveURL(/\/settings\/billing$/);
   await expect(page.getByRole("heading", { name: "Plan", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Included in your plan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Usage" })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Plan & billing" })).toHaveAttribute("aria-current", "page");
   await expect(tabs.getByRole("link", { name: "General" })).not.toHaveAttribute("aria-current", "page");
   await expect(workspace.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
@@ -98,7 +98,7 @@ test("Settings is a set of pages with tabs, and Team & access is its own page", 
     const axe = await new AxeBuilder({ page })
       .include('nav[aria-label="Settings sections"]')
       .include('section[aria-labelledby="plan-title"]')
-      .include('section[aria-labelledby="plan-features-title"]')
+      .include('section[aria-labelledby="usage-title"]')
       .withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(axe.violations.filter((v) => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
   }
@@ -169,6 +169,35 @@ test("the account card has notifications, the theme switch and sign out, and the
   await expect(sidebar).toHaveAttribute("data-collapsed", "true");
 });
 
+test("Dashboard and Proposals show the last data at once on a revisit", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await signInAs(page, "owner");
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  // The loading placeholders on both pages (the header's live dot also pulses, so match the grey blocks).
+  const placeholders = page.locator('main [class*="bg-slate-100"].animate-pulse');
+
+  await expect(page.getByRole("heading", { name: "Your totals" })).toBeVisible();
+  await sidebar.getByRole("link", { name: "Proposals", exact: true }).click();
+  await expect(page).toHaveURL(/\/proposals$/);
+  await expect(placeholders).toHaveCount(0);
+
+  // Back to the Dashboard: the cached dashboard shows at once while it is read again.
+  await sidebar.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  // Counted once, as soon as the page shows: a first visit would still be on its skeleton here.
+  expect(await placeholders.count()).toBe(0);
+  await expect(page.getByRole("heading", { name: "Your totals" })).toBeVisible();
+
+  // And back to Proposals: the cached list shows at once.
+  await sidebar.getByRole("link", { name: "Proposals", exact: true }).click();
+  await expect(page).toHaveURL(/\/proposals$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Proposals" })).toBeVisible();
+  expect(await placeholders.count()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test("the sidebar groups Team and Settings under Workspace and shows the plan card", async ({ page, request }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -188,7 +217,7 @@ test("the sidebar groups Team and Settings under Workspace and shows the plan ca
     const card = sidebar.getByRole("region", { name: "Your plan" });
     await expect(card).toContainText("Free trial");
     await expect(card).toContainText("1 of 2 proposals used");
-    await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/support");
+    await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/settings/billing");
     await expect(sidebar.getByRole("button", { name: /account menu for/ })).toContainText("Owner");
 
     for (const theme of ["light", "dark"] as const) {
@@ -227,7 +256,7 @@ test.describe("phone", () => {
       await page.getByRole("button", { name: /mobile account menu for/ }).click();
       const card = page.locator("#mobile-account-menu-panel").getByRole("region", { name: "Your plan" });
       await expect(card).toContainText("1 of 2 proposals used");
-      await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/support");
+      await expect(card.getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/settings/billing");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       for (const theme of ["light", "dark"] as const) {
         await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");

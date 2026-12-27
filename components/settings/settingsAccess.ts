@@ -10,10 +10,15 @@ export type SettingsAccess = {
   role: CustomerRole | null;
   vendors: VendorListAccess;
   templates: TemplateAccess;
+  // Subscriptions phase 4b (D4): the usage page, for roles holding usage:read (the backend checks it).
+  usage: { canRead: boolean };
 };
+
+const USAGE_ROLES = new Set(["owner", "organization_admin", "dxg_admin", "super_admin"]);
 
 export const settingsAccessForRoles = (roles: readonly string[]): SettingsAccess => ({
   role: customerRoleOf(roles),
   vendors: vendorListAccessForRoles(roles),
   templates: templateAccessForRoles(roles),
+  usage: { canRead: roles.some((role) => USAGE_ROLES.has(role)) },
 });

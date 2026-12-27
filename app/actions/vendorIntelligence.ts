@@ -1,5 +1,7 @@
 "use server";
 
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 
@@ -81,7 +83,7 @@ const call = async <T,>(path: string, init: RequestInit | undefined, parse: (val
   try {
     const response = await authenticatedBackendFetch(`${BACKEND_URL}${path}`, { ...init, cache: "no-store", headers: { "X-Correlation-ID": crypto.randomUUID(), ...(init?.headers ?? {}) } });
     const body = await response.json().catch(() => ({})) as Record<string, unknown>;
-    if (!response.ok) { const code = String(body.code ?? `HTTP_${response.status}`); return { success: false, code, message: messages[code] ?? String(body.title ?? "Proposal intelligence could not be completed.") }; }
+    if (!response.ok) { const code = String(body.code ?? `HTTP_${response.status}`); return { success: false, code, message: planRefusalMessage(body) ?? messages[code] ?? String(body.title ?? "Proposal intelligence could not be completed.") }; }
     const parsed = parse(body.data); return parsed ? { success: true, data: parsed } : { success: false, code: "INVALID_RESPONSE", message: "The intelligence service returned an unexpected response." };
   } catch { return { success: false, code: "NETWORK_ERROR", message: "The intelligence service could not be reached." }; }
 };

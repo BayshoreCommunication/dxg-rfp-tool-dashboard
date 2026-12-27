@@ -19,6 +19,7 @@ import {
 } from "@/lib/aiAssistant/fieldHelp";
 import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
+import UsageBanner from "./UsageBanner";
 
 export default function LayoutWrapper({
   children,
@@ -151,6 +152,9 @@ export default function LayoutWrapper({
                 : "px-3 py-4 sm:px-5 lg:p-6",
             )}
           >
+            {/* Not on the proposal workspace: it fills the screen exactly, and its own AI errors
+                already carry the plan link. */}
+            {!proposalAssistantRoute && <UsageBanner />}
             {children}
           </div>
         </main>

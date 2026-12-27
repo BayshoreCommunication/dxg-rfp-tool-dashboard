@@ -2,6 +2,7 @@
 
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 import {
+  copyProposalAction,
   createProposalAction,
   createProposalViewAccessGrantAction,
   getProposalByIdAction,
@@ -100,5 +101,18 @@ describe("proposal write actions", () => {
     expect(String(data.proposalLink)).toMatch(/\/proposal\/annual-summit-proposal-1$/);
     expect(data).not.toHaveProperty("publicProposalLink");
     expect(JSON.stringify(data)).not.toMatch(/goprospero|acme\./i);
+  });
+});
+
+describe("plan refusals (subscriptions phase 4c)", () => {
+  test("a monthly proposal limit on create and copy reads as the plan, never the backend's old text", async () => {
+    const refusal = { success: false, code: "PLAN_LIMIT_REACHED", status: 403, message: "Contact us to upgrade.", limitKey: "proposals", allowed: 10, used: 10, period: "2026-12" };
+    mockedFetch.mockImplementation(async () => Response.json(refusal, { status: 403 }));
+    const created = await createProposalAction({ event: { eventName: "Summit" } } as never);
+    const copied = await copyProposalAction("64b7f0c2a1b2c3d4e5f60718");
+    for (const result of [created, copied]) {
+      expect(result).toMatchObject({ success: false, status: 403, code: "PLAN_LIMIT_REACHED" });
+      expect(result.message).toBe("Proposal limit reached. Your plan includes 10 proposals this month and your organization has used them all. Your allowance resets on 1 January 2027. The Owner can upgrade on Plan & billing.");
+    }
   });
 });

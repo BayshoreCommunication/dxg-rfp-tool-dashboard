@@ -1,5 +1,7 @@
 "use server";
 
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 import { parseDurableJob, type DurableJob } from "@/lib/asyncOperations";
@@ -49,7 +51,7 @@ const request = async <T>(path: string, init?: RequestInit, parse?: (value: unkn
       const code = typeof body.code === "string" ? body.code : `HTTP_${response.status}`;
       // Unknown codes keep the code in the text so a report of "sometimes it
       // fails" carries the backend reason.
-      return { success: false, code, message: safeMessages[code] ?? `The operation could not be completed safely (${code}).`, correlationId: responseCorrelation };
+      return { success: false, code, message: planRefusalMessage(body) ?? safeMessages[code] ?? `The operation could not be completed safely (${code}).`, correlationId: responseCorrelation };
     }
     const value = parse ? parse(body.data) : body.data as T;
     if (value === null || value === undefined) return { success: false, code: "INVALID_RESPONSE", message: "The service returned an unexpected response.", correlationId: responseCorrelation };

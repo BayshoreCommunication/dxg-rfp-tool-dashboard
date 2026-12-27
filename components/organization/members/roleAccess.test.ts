@@ -95,7 +95,7 @@ describe("role access guide data", () => {
     ["ownership-transfer", ["yes", "no", "no", "no", "no"]],
     ["organization-see", ["yes", "yes", "yes", "yes", "yes"]],
     ["organization-details", ["yes", "yes", "no", "no", "no"]],
-    ["plan-change", ["no", "no", "no", "no", "no"]],
+    ["plan-change", ["yes", "no", "no", "no", "no"]],
     ["security-own", ["yes", "yes", "yes", "yes", "yes"]],
     ["security-settings", ["yes", "yes", "no", "no", "no"]],
     ["security-reset-2fa", ["yes", "yes", "no", "no", "no"]],

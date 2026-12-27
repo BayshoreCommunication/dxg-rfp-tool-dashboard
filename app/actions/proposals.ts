@@ -1,4 +1,5 @@
 "use server";
+import { planRefusalMessage } from "@/lib/billing/limits";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type {
@@ -169,9 +170,10 @@ export async function createProposalAction(
     if (res.ok) revalidatePath("/proposals");
     return {
       success: res.ok,
+      ...(res.ok ? {} : { status: res.status, code: typeof data.code === "string" ? data.code : undefined }),
       message: res.ok
         ? data.message || "Proposal created"
-        : failureMessage(data, "Create failed"),
+        : planRefusalMessage(data) ?? failureMessage(data, "Create failed"),
       data: withProposalMeta(data.data),
     };
   } catch (error: any) {
@@ -386,7 +388,7 @@ export async function copyProposalAction(
       status: res.status,
       // PLAN_LIMIT_REACHED when the organization's plan has no RFP left (ORG-601).
       code: typeof data.code === "string" ? data.code : undefined,
-      message: data.message || (res.ok ? "Proposal copied" : "Copy failed"),
+      message: res.ok ? data.message || "Proposal copied" : planRefusalMessage(data) ?? (data.message || "Copy failed"),
       data: withProposalMeta(data.data),
     };
   } catch (error: any) {

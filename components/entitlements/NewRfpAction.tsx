@@ -1,7 +1,7 @@
 import { Lock, Plus } from "lucide-react";
 import Link from "next/link";
 import {
-  UPGRADE_CONTACT_HREF,
+  UPGRADE_HREF,
   rfpLimitMessage,
   rfpUsageLabel,
   type RfpUsage,
@@ -29,8 +29,8 @@ export default function NewRfpAction({ usage, label = "New Proposal" }: { usage:
         <p id="rfp-limit-message" className="max-w-sm text-xs leading-5 text-slate-600 sm:text-right">
           <span data-testid="rfp-usage" className="font-bold text-slate-900">{rfpUsageLabel(usage)}.</span>{" "}
           {rfpLimitMessage(usage)}{" "}
-          <Link href={UPGRADE_CONTACT_HREF} className="font-bold text-[#0069a0] underline underline-offset-2 hover:text-[#00517c]">
-            Contact us
+          <Link href={UPGRADE_HREF} className="font-bold text-[#0069a0] underline underline-offset-2 hover:text-[#00517c]">
+            See plans
           </Link>
         </p>
       </div>

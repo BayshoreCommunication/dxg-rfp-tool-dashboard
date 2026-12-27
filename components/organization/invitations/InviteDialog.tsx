@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckCircle2, MailPlus, XCircle } from "lucide-react";
+import { CheckCircle2, MailPlus, Users, XCircle } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { createBulkInvitationsAction, createInvitationAction } from "@/app/actions/invitations";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, invitableRoles, inviteTeamRequired } from "../members/orgAccess";
@@ -17,6 +18,8 @@ import {
 } from "../members/ui";
 import { bulkInviteOutcome, singleInviteOutcome, type InviteOutcome } from "./inviteResults";
 import { MAX_BULK_INVITATIONS, summarizeEmailList } from "./parseEmails";
+import { BILLING_HREF, seatNotice } from "@/lib/billing/limits";
+import { useBillingSummary } from "@/lib/billing/useBillingSummary";
 
 type Props = {
   access: OrgAccess;
@@ -37,6 +40,10 @@ export default function InviteDialog({ access, teams, onClose, onInvited }: Prop
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Extract<InviteOutcome, { kind: "rows" }> | null>(null);
   const summary = useMemo(() => summarizeEmailList(text), [text]);
+  // The plan's seats (subscriptions phase 4c). Nothing shows when the plan has no seat limit or the
+  // summary can't be read; the backend checks seats when an invitation is accepted.
+  const billing = useBillingSummary();
+  const seats = seatNotice(billing.data ?? null, summary.emails.length);
 
   const submit = async () => {
     setError(null);
@@ -106,6 +113,24 @@ export default function InviteDialog({ access, teams, onClose, onInvited }: Prop
       }
     >
       <div className="space-y-5">
+        {seats && (
+          <p
+            data-testid="invite-seats"
+            aria-live="polite"
+            className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs leading-5 ${seats.tone === "warning" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-slate-200 bg-slate-50 text-slate-700"}`}
+          >
+            <Users size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
+            <span>
+              {seats.text}
+              {seats.showPlans && (
+                <>
+                  {" "}
+                  <Link href={BILLING_HREF} className="font-semibold underline underline-offset-2">See plans</Link>
+                </>
+              )}
+            </span>
+          </p>
+        )}
         <div>
           <label htmlFor="invite-emails" className={labelClass}>Email addresses</label>
           <textarea

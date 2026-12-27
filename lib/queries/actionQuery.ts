@@ -81,6 +81,8 @@ export const queryKeys = {
   teams: ["org", "teams"] as const,
   pendingInvitations: ["org", "invitations", "pending"] as const,
   entitlements: ["org", "entitlements"] as const,
+  // The Plan & billing summary: the limit banners (phase 4c) and the invite dialog's seat count.
+  billingSummary: ["org", "billing", "summary"] as const,
   settings: ["settings", "general"] as const,
   organizationProfile: ["settings", "organization"] as const,
   twoFactor: ["security", "two-factor"] as const,
@@ -91,4 +93,9 @@ export const queryKeys = {
   vendorList: ["settings", "vendors", "first-page"] as const,
   vendorCategories: ["settings", "vendors", "categories"] as const,
   templateList: ["settings", "templates", "first-page"] as const,
+  // The dashboard for one query string (the params are appended to the key).
+  dashboard: ["dashboard"] as const,
+  // First page of the unfiltered Proposals list, and its filter counts.
+  proposalList: ["proposals", "first-page"] as const,
+  proposalCounts: ["proposals", "counts"] as const,
 };

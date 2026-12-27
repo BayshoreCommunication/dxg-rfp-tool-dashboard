@@ -1,5 +1,7 @@
 "use server";
 
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 
@@ -46,7 +48,7 @@ const call = async <T>(
       return {
         success: false,
         code: String(body.code || `HTTP_${response.status}`),
-        message: String(
+        message: planRefusalMessage(body) ?? String(
           body.title || "The extraction could not be completed safely.",
         ),
       };

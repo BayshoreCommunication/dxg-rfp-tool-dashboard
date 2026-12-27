@@ -1,4 +1,6 @@
 "use server";
+
+import { planRefusalMessage } from "@/lib/billing/limits";
 import { BACKEND_URL } from "@/lib/config";
 import { authenticatedBackendFetch } from "@/lib/server/backendClient";
 type Result<T> =
@@ -33,6 +35,7 @@ const call = async <T>(
           success: false,
           code: String(b.code || `HTTP_${r.status}`),
           message:
+            planRefusalMessage(b) ??
             safeMessages[String(b.code || "")] ??
             String(b.title || "Draft operation failed."),
         };

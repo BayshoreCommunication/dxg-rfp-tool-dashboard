@@ -184,7 +184,7 @@ describe("Sidebar AI Assistant launcher", () => {
     const card = await screen.findByRole("region", { name: "Your plan" });
     expect(card).toHaveTextContent("Free trial");
     expect(card).toHaveTextContent("1 of 2 proposals used");
-    expect(within(card).getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/support");
+    expect(within(card).getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "/settings/billing");
     expect(screen.getByRole("button", { name: "Open account menu for Alex Morgan" })).toHaveTextContent("Owner");
   });
 
