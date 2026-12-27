@@ -33,6 +33,7 @@ const TEAMS = [CORPORATE, FIELD];
 // anything outside the caller's organization.
 const FOREIGN_TEAM = id("f");
 
+/** @type {import("../../components/dashboard/rfpDashboardModel").RfpStage[]} */
 const STAGES = ["draft", "sent", "receiving_responses", "under_review", "awarded", "archived"];
 const ACTIVE = ["sent", "receiving_responses", "under_review"];
 
@@ -40,6 +41,7 @@ const ACTIVE = ["sent", "receiving_responses", "under_review"];
 const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 const at = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString();
 
+/** A row before `publicRow` strips the sharing lists. @returns {import("../../components/dashboard/rfpDashboardModel").RfpListItem & { sharedWith: string[], editSharedWith: string[], withoutPermissions?: boolean }} */
 const rfp = (n, eventName, stage, owner, team, city, startOffset, invited, responded, extra = {}) => ({
   id: n.toString(16).padStart(24, "0"),
   eventName,
@@ -67,6 +69,7 @@ const rfp = (n, eventName, stage, owner, team, city, startOffset, invited, respo
 const A = DASHBOARD_ACCOUNTS;
 // What the row actions changed since the last reset: proposals archived from the dashboard and
 // the copies asked for. Copies are never listed by the dashboard endpoints (as in the backend).
+/** @type {{ archived: Set<string>, copies: Array<{ sourceId: string, eventName: string | null }> }} */
 const changes = { archived: new Set(), copies: [] };
 
 // Stat cards: what only the overview knows about a member's own proposals, and how many of the
@@ -386,25 +389,24 @@ export function handleRoleDashboard(request, response, url) {
     return true;
   }
   const result = filtered(actor, url.searchParams);
-  if (result.error) {
+  if (!result.rows) {
     json(response, 400, { success: false, code: "DASHBOARD_FILTER_INVALID", message: result.error });
     return true;
   }
   const rows = result.rows;
 
   if (pathname === "/api/v1/rfps/summary") {
-    const byStage = Object.fromEntries(STAGES.map((stage) => [stage, rows.filter((row) => row.stage === stage).length]));
-    json(response, 200, {
-      success: true,
-      data: {
-        total: rows.length,
-        activeRfps: rows.filter((row) => ACTIVE.includes(row.stage)).length,
-        responsesReceived: rows.reduce((sum, row) => sum + row.vendorsResponded, 0),
-        awardedThisQuarter: rows.filter((row) => row.stage === "awarded").length,
-        byStage,
-        quarter: { label: "2026-Q4", start: at(-40), end: at(50), timeZone: "UTC" },
-      },
-    });
+    const byStage = /** @type {import("../../components/dashboard/rfpDashboardModel").RfpSummary["byStage"]} */ (Object.fromEntries(STAGES.map((stage) => [stage, rows.filter((row) => row.stage === stage).length])));
+    /** @type {import("../../components/dashboard/rfpDashboardModel").RfpSummary & { total: number, activeRfps: number, awardedThisQuarter: number }} */
+    const data = {
+      total: rows.length,
+      activeRfps: rows.filter((row) => ACTIVE.includes(row.stage)).length,
+      responsesReceived: rows.reduce((sum, row) => sum + row.vendorsResponded, 0),
+      awardedThisQuarter: rows.filter((row) => row.stage === "awarded").length,
+      byStage,
+      quarter: { label: "2026-Q4", start: at(-40), end: at(50), timeZone: "UTC" },
+    };
+    json(response, 200, { success: true, data });
     return true;
   }
 
@@ -413,12 +415,11 @@ export function handleRoleDashboard(request, response, url) {
   const key = SORT_KEYS[url.searchParams.get("sortBy") || "updatedAt"] || "updatedAt";
   const direction = url.searchParams.get("sortOrder") === "asc" ? 1 : -1;
   const sorted = [...rows].sort((a, b) => String(a[key] ?? "").localeCompare(String(b[key] ?? "")) * direction);
-  json(response, 200, {
-    success: true,
-    data: {
-      items: sorted.slice((page - 1) * limit, page * limit).map(publicRow(actor)),
-      pagination: { total: rows.length, page, limit, totalPages: Math.ceil(rows.length / limit) },
-    },
-  });
+  /** @type {import("../../components/dashboard/rfpDashboardModel").RfpList} */
+  const data = {
+    items: sorted.slice((page - 1) * limit, page * limit).map(publicRow(actor)),
+    pagination: { total: rows.length, page, limit, totalPages: Math.ceil(rows.length / limit) },
+  };
+  json(response, 200, { success: true, data });
   return true;
 }

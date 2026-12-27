@@ -65,11 +65,11 @@ const selectionLimits = (
 };
 
 const requirementFor = (
-  label: HTMLLabelElement | null,
+  title: HTMLElement | null,
   root: HTMLElement,
   helperText: string,
 ): AssistantFieldRequirement | undefined => {
-  const labelText = label?.textContent ?? "";
+  const labelText = title?.textContent ?? "";
   if (/\*/.test(labelText) || root.querySelector("[required], [aria-required='true']")) {
     return "required";
   }
@@ -147,6 +147,8 @@ export const collectAssistantFieldControlContext = (
   source: HTMLButtonElement,
   fieldLabel: string,
   helperText: string,
+  // The element that names the field; for a choice group that is not a label.
+  title: HTMLElement | null,
 ): AssistantFieldControlContext => {
   const label = source.closest("label");
   const root =
@@ -160,7 +162,7 @@ export const collectAssistantFieldControlContext = (
   const placeholderControl = root.querySelector<
     HTMLInputElement | HTMLTextAreaElement
   >("input[placeholder], textarea[placeholder]");
-  const requirement = requirementFor(label, root, helperText);
+  const requirement = requirementFor(title, root, helperText);
   const limits = selectionLimits(
     `${helperText} ${clean(root.textContent ?? "", 1_000)}`,
   );

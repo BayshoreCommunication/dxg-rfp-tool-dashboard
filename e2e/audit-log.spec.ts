@@ -198,6 +198,9 @@ test("owner: finds the audit log from the Security page", async ({ page }, testI
   await page.goto("/settings/security");
   const link = page.getByRole("link", { name: "Open audit log" });
   await expect(link).toBeVisible({ timeout: 60_000 });
+  // Next 16.1 can drop a click made while the page's server actions are still queued: the next
+  // queued action overwrites the navigation. Fixed by 16.5.3; remove this wait with that upgrade.
+  await page.waitForLoadState("networkidle");
   await link.click();
   await expect(page).toHaveURL(/\/settings\/audit$/);
   await expect(page.getByRole("heading", { name: "Audit log", level: 2 })).toBeVisible();

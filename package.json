@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings=0",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.e2e.json",
     "test": "jest --passWithNoTests",
     "test:e2e": "playwright test",
     "test:e2e:onboarding": "playwright test --config=playwright.onboarding.config.ts",

@@ -1,24 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import type { Page, TestInfo } from "@playwright/test";
 
 const proposalId = "6a7aa6f2c7e1575700216e0a";
-const url = `/vendor-response/annual-leadership-summit-${proposalId}?email=vendor%40example.com&tid=tracking-8&accessGrant=test-grant`;
+const url = `/vendor-response/annual-leadership-summit-${proposalId}?email=vendor%40example.com&tid=tracking-8`;
 
-test("rollout-off vendor links retain the complete legacy response flow", async ({
-  page,
-}, testInfo) => {
-  await page.goto(url);
-  await expect(page.getByRole("heading", { name: "Submit your proposal" })).toBeVisible();
-  await expect(page.getByText("Responding to", { exact: false })).toBeVisible();
-  await expect(page.getByText("Annual Leadership Summit", { exact: true })).toBeVisible();
-  await expect(page.getByLabel("Response contact email *")).toHaveValue(
-    "vendor@example.com",
-  );
-  await expect(page.getByRole("button", { name: "Choose files" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Submit response" })).toBeVisible();
-  await expect(page.locator('form [role="alert"]')).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Compliance/i })).toHaveCount(0);
-  await expect(page.locator("[data-nextjs-dialog]")).toHaveCount(0);
+// The unstructured form is retired: a vendor who can't get the structured workspace is told why
+// and what to do, and is never shown a form that can't be submitted.
+const expectProblem = async (page: Page, testInfo: TestInfo, message: string) => {
+  await expect(page.getByRole("heading", { name: "Annual Leadership Summit" })).toBeVisible();
+  await expect(page.locator("main").getByRole("alert")).toHaveText(message);
+  await expect(page.locator("form")).toHaveCount(0);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -32,28 +24,15 @@ test("rollout-off vendor links retain the complete legacy response flow", async 
       ["critical", "serious"].includes(violation.impact || ""),
     ),
   ).toEqual([]);
-  await page.screenshot({
-    path: testInfo.outputPath("vendor-response-rollout-off.png"),
-    fullPage: true,
-  });
+  await page.screenshot({ path: testInfo.outputPath("vendor-response-problem.png"), fullPage: true });
+};
+
+test("a proposal without the structured response sends the vendor back to the planner", async ({ page }, testInfo) => {
+  await page.goto(`${url}&accessGrant=test-grant`);
+  await expectProblem(page, testInfo, "The structured vendor response workspace is not currently available for this proposal. Ask the planner to try again.");
 });
 
-test("legacy fallback remains keyboard reachable and usable on mobile", async ({
-  page,
-}) => {
-  test.skip(!test.info().project.name.includes("mobile"), "mobile-only assertions");
+test("a link without its access grant asks for a new one", async ({ page }, testInfo) => {
   await page.goto(url);
-  const vendorName = page.getByLabel("Company / vendor name *");
-  await vendorName.focus();
-  await expect(vendorName).toBeFocused();
-  await page.keyboard.type("AV Partners");
-  await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Submitted by *")).toBeFocused();
-  for (const label of ["Choose files", "Submit response"]) {
-    const button = page.getByRole("button", { name: label });
-    await button.scrollIntoViewIfNeeded();
-    await expect(button).toBeInViewport();
-    const box = await button.boundingBox();
-    expect(box?.height).toBeGreaterThanOrEqual(44);
-  }
+  await expectProblem(page, testInfo, "This invitation link is incomplete. Ask the planner for a new vendor response link.");
 });

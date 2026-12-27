@@ -154,6 +154,8 @@ test("opens contextual AI help from a proposal field and streams the answer", as
   });
 
   await page.getByRole("button", { name: "Close AI Assistant" }).click();
+  // Basic mode leaves the narrative fields out.
+  await page.getByRole("button", { name: "Advanced production" }).click();
   const toneField = page.locator(
     '[data-assistant-field-key="/content/event/toneDirections/*"]',
   );
@@ -223,7 +225,7 @@ test("opens contextual AI help from a proposal field and streams the answer", as
 
 test("streams a response, persists history, starts a new chat, and remains responsive", async ({
   page,
-}, testInfo) => {
+}) => {
   await expect(
     page.getByRole("button", { name: "Hide AI Assistant popup" }),
   ).toHaveAttribute("aria-expanded", "true");
@@ -336,38 +338,29 @@ test("streams a response, persists history, starts a new chat, and remains respo
   await expect(
     page.getByRole("dialog", { name: "AI Assistant" }),
   ).not.toBeVisible();
-  await page.getByRole("button", { name: "Open AI Assistant" }).click();
-  await expect(
-    page
-      .getByLabel("AI Assistant conversation")
-      .locator("ol")
-      .getByText(/Publication and sending remain explicit actions/),
-  ).toBeVisible();
-
-  await page.reload();
-  await page.getByRole("button", { name: "Open AI Assistant" }).click();
-  await expect(
-    page
-      .getByLabel("AI Assistant conversation")
-      .locator("ol")
-      .getByText(/Publication and sending remain explicit actions/),
-  ).toBeVisible();
-
-  if (testInfo.project.name.includes("mobile")) {
+  // Opening the Assistant always starts a clean conversation; the earlier one is in the history,
+  // also after a reload.
+  const openPrevious = async () => {
+    await page.getByRole("button", { name: "Open AI Assistant" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Hi — how can I help with your proposal?" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Assistant options" }).click();
+    await page.getByRole("menuitem", { name: "Open conversation history" }).click();
     await page
-      .getByRole("menuitem", { name: "Open conversation history" })
+      .getByRole("complementary", { name: "Recent AI Assistant conversations" })
+      .getByRole("button", { name: /^How do I create and review a proposal\?/ })
       .click();
     await expect(
-      page.getByRole("complementary", {
-        name: "Recent AI Assistant conversations",
-      }),
+      page
+        .getByLabel("AI Assistant conversation")
+        .locator("ol")
+        .getByText(/Publication and sending remain explicit actions/),
     ).toBeVisible();
-    await page
-      .getByRole("button", { name: "Close conversation history" })
-      .last()
-      .click();
-  }
+  };
+  await openPrevious();
+  await page.reload();
+  await openPrevious();
 
   const fitsViewport = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -406,7 +399,8 @@ test("has no serious or critical automated accessibility violations", async ({
 
 test("drags within the viewport, remembers its position, and can reset", async ({
   page,
-}) => {
+}, testInfo) => {
+  test.skip(testInfo.project.name.includes("mobile"), "On a phone the popup fills the screen and has no move handle");
   const dialog = page.getByRole("dialog", { name: "AI Assistant" });
   const dragHandle = page.getByRole("button", {
     name: "Move AI Assistant",

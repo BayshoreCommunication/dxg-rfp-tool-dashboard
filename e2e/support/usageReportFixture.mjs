@@ -23,6 +23,7 @@ const monthsEnding = (count) => {
     new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (count - 1 - index), 1)).toISOString().slice(0, 7));
 };
 
+/** @param {number} count @returns {import("../../lib/usage/usage").UsageReport} */
 const report = (count) => {
   const months = monthsEnding(count);
   const last = months[months.length - 1];

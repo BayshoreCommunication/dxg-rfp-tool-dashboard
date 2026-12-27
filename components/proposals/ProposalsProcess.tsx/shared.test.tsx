@@ -100,6 +100,28 @@ describe("InfoTooltip field help", () => {
     );
   });
 
+  test.each([
+    ["a paragraph", <p key="t">Tone / Brand Direction (optional)<InfoTooltip text="Help" /></p>],
+    ["the element that names the group", <span key="t" id="tone">Tone / Brand Direction (optional)<InfoTooltip text="Help" /></span>],
+  ])("a choice group titled by %s asks about the group, not its first choice", (_, title) => {
+    const requestFieldHelp = jest.fn();
+    render(
+      <AssistantLauncherProvider value={{ enabled: true, requestFieldHelp }}>
+        <div data-assistant-field-key="/content/event/toneDirections/*">
+          {title}
+          <div role="group" aria-labelledby="tone">
+            <label><input type="checkbox" />High-Energy</label>
+          </div>
+        </div>
+      </AssistantLauncherProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ask AI about this field" }));
+    expect(requestFieldHelp).toHaveBeenCalledWith(expect.objectContaining({
+      fieldLabel: "Tone / Brand Direction",
+      fieldControl: expect.objectContaining({ requirement: "optional", options: ["High-Energy"] }),
+    }));
+  });
+
   test("launches once after a mobile pointer is released", () => {
     const requestFieldHelp = jest.fn();
 

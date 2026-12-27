@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
   await page.request.post(fixtureUrl, { data: { seed: true } });
   await page.goto("/sign-in");
   await page.getByPlaceholder("name@company.com").fill("assistant-e2e@example.com");
+  await page.getByRole("button", { name: "Continue with email" }).click();
   await page.locator('input[type="password"]').fill("assistant-e2e-password");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
@@ -60,7 +61,7 @@ test("archive request is guarded while pending and can be retried after failure"
   await expect(dialog.getByRole("alert")).toHaveText("Temporary test failure. Please try again.");
   await dialog.getByRole("button", { name: "Move to archive" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText(/No proposals found for this filter/)).toBeVisible();
+  await expect(page.getByText("No proposals yet", { exact: true })).toBeVisible();
   expect((await (await page.request.get(fixtureUrl)).json()).requests).toEqual([
     { id: "dddddddddddddddddddddddd", permanent: false },
     { id: "dddddddddddddddddddddddd", permanent: false },
@@ -81,7 +82,7 @@ test("permanent delete has a distinct confirmation and uses only the permanent e
   await page.getByRole("button", { name: "Delete forever", exact: true }).click();
   await dialog.getByRole("button", { name: "Delete forever", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText(/No proposals found for this filter/)).toBeVisible();
+  await expect(page.getByText("No archived proposals yet. Try another filter.")).toBeVisible();
   expect((await (await page.request.get(fixtureUrl)).json()).requests).toEqual([
     { id: "eeeeeeeeeeeeeeeeeeeeeeee", permanent: true },
   ]);

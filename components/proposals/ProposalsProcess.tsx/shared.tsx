@@ -121,9 +121,13 @@ export function useClickOutside<T extends HTMLElement>(
 const findFieldLabel = (
   button: HTMLElement,
   field: HTMLElement | null,
-): HTMLLabelElement | null => {
-  const own = button.closest("label");
+): HTMLElement | null => {
+  // A choice group is titled by a paragraph, legend or the element its aria-labelledby names;
+  // the labels in it belong to its choices.
+  const own = button.closest<HTMLElement>("label, legend, p");
   if (own) return own;
+  const named = button.closest<HTMLElement>("[id]");
+  if (named && document.querySelector(`[aria-labelledby~="${CSS.escape(named.id)}"]`)) return named;
   let node = button.parentElement;
   for (let depth = 0; node && depth < 3; depth += 1) {
     const near = node.querySelector("label");
@@ -192,6 +196,7 @@ export const InfoTooltip = ({ text }: { text: string }) => {
         button,
         fieldLabel,
         text,
+        label,
       ),
       ...(fieldKey ? { fieldKey } : {}),
       ...(sectionId ? { sectionId } : {}),

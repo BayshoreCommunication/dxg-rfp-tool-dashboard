@@ -10,7 +10,9 @@ reset();
 const json = (res, data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(data)); };
 const body = async req => { const chunks = []; for await (const chunk of req) chunks.push(chunk); return JSON.parse(Buffer.concat(chunks).toString() || '{}'); };
 const source = () => ({ id: sourceId, status: state.scan, confidentiality: 'non_confidential', originalFilename: state.name, createdAt: stamp(), origin: 'upload' });
-const question = (path, prompt, type = 'text') => ({ id: `q-${path}`, code: `field:${path}`, severity: 'question', paths: [`/content/event/${path}`], prompt, status: 'open', impact: 'scope', answerType: type, options: [] });
+/** @param {string} path @param {string} prompt @param {import("../../app/actions/conversation").ConversationAnswerType} [type] @returns {import("../../app/actions/conversation").ConversationQuestion} */
+const question = (path, prompt, type = 'text') => ({ id: `q-${path}`, code: `field:${path}`, severity: 'question', paths: [`/content/event/${path}`], prompt, status: 'open', impact: 'scope', answerType: type, options: [], answeredMessageId: null, contextRunId: null, createdAt: stamp() });
+/** @param {Partial<import("../../app/actions/conversation").ConversationMessage>} overrides @returns {import("../../app/actions/conversation").ConversationMessage} */
 const message = overrides => ({ id: crypto.randomUUID(), ordinal: state.messages.length + 1, role: 'assistant', kind: 'note', content: '', intent: null, runType: null, runId: null, jobId: null, status: 'complete', createdAt: stamp(), attachments: [], ...overrides });
 const usPlaces = [
   { city: 'Chicago', state: 'IL', stateName: 'Illinois' },
@@ -110,13 +112,15 @@ export async function handleProposalOnboarding(req, res, url) {
   if (path === `/api/v1/sources/${sourceId}/scan-jobs` || path === `/api/v1/jobs/${sourceId}`) { json(res, { data: job() }); return true; }
   if (path === `${base}/sources`) { json(res, { data: state.uploaded ? [source()] : [] }); return true; }
   if (path === `${base}/conversation`) {
-    json(res, { data: {
+    /** @type {import("../../app/actions/conversation").ConversationData} */
+    const data = {
       conversation: { id: 'synthetic-onboarding', title: 'Proposal assistant', status: 'active', messageCount: state.messages.length, updatedAt: `${state.eventName}:${state.messages.length}:${state.messages.at(-1)?.status}` },
       messages: state.messages,
       questions: state.questions ?? (state.eventName === 'Untitled proposal' ? [question('eventName', 'What is this event called?')] : [{ ...question('venueName', 'Which venue will host the event?'), paths: ['/content/venueSchedule/venueName'] }]),
       capabilities: { conversationExtraction: false },
       intakeProgress: state.intakeProgress,
-    } }); return true;
+    };
+    json(res, { data }); return true;
   }
   if (path === `${base}/conversation/messages`) {
     const input = await body(req); state.requests.push(input);

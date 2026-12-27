@@ -1,0 +1,8 @@
+{
+  // The browser specs' stand-in backend (e2e/support/*.mjs), checked against the types the
+  // dashboard reads its answers as. Rename or add a required field there and this fails.
+  // Parameters may stay untyped; what the stub answers with is typed.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "checkJs": true, "noImplicitAny": false, "incremental": false },
+  "include": ["next-env.d.ts", "next-auth.d.ts", "e2e/support/**/*.mjs"]
+}

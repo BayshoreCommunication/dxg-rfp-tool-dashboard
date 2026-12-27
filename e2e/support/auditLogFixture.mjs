@@ -29,10 +29,11 @@ const LABELS = Object.fromEntries(CATEGORIES.flatMap((category) => category.acti
 const STAFF_ACTIONS = ["support_access.used", "support_access.denied", "organization.plan_changed", "organization.legacy_customer.placed", "organization.legacy_customer.placement_rolled_back"];
 
 const member = (account, email) => ({ kind: "member", id: account.userId, name: account.name, email });
-const support = { kind: "support", id: STAFF_ID, name: "RFPilot Support" };
+const support = { kind: "support", id: STAFF_ID, name: "RFPilot Support", email: null };
 const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
 
 // Built per request so "now" never drifts from the test's clock. Newest first.
+/** @returns {import("../../components/organization/audit/auditLogModel").AuditEvent[]} */
 const events = () => {
   let n = 0;
   const row = (minutes, action, actor, target, decision, reason, details = {}) => ({
@@ -81,6 +82,7 @@ const rolesOf = (request) => {
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
+/** @param {URLSearchParams} params @returns {{ error: string } | { rows: import("../../components/organization/audit/auditLogModel").AuditEvent[] }} */
 const filtered = (params) => {
   const actor = params.get("actor") || "";
   const action = params.get("action") || "";
@@ -130,7 +132,7 @@ export function handleAuditLog(request, response, url) {
     return true;
   }
   const result = filtered(url.searchParams);
-  if (result.error) {
+  if (!("rows" in result)) {
     json(response, 400, { success: false, code: "AUDIT_FILTER_INVALID", message: result.error });
     return true;
   }
@@ -149,6 +151,8 @@ export function handleAuditLog(request, response, url) {
   const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
   const start = Math.max(0, Number.parseInt(url.searchParams.get("cursor") || "0", 10) || 0);
   const page = result.rows.slice(start, start + limit);
-  json(response, 200, { success: true, data: { events: page, nextCursor: start + limit < result.rows.length ? String(start + limit) : null } });
+  /** @type {import("../../components/organization/audit/auditLogModel").AuditPage} */
+  const data = { events: page, nextCursor: start + limit < result.rows.length ? String(start + limit) : null };
+  json(response, 200, { success: true, data });
   return true;
 }
