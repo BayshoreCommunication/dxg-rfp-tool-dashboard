@@ -37,6 +37,7 @@ const seedVendor = (company, category, contacts, archived = false) => ({
   archived, archivedAt: archived ? stamp() : null, createdAt: stamp(), updatedAt: stamp(),
 });
 
+/** @type {import("../../components/organization/vendors/vendorListModel").Vendor[]} */
 let vendors;
 let sentEmails;
 const reset = (empty = false) => {
@@ -167,7 +168,9 @@ export async function handleVendorList(request, response, url) {
       .filter((vendor) => !search || vendor.company.toLowerCase().includes(search) || vendor.category.toLowerCase().includes(search))
       .filter((vendor) => !category || vendor.category.toLowerCase() === category)
       .sort((a, b) => a.company.localeCompare(b.company));
-    json(response, 200, { success: true, data: { items: matches.slice(offset, offset + limit), total: matches.length, limit, offset } });
+    /** @type {import("../../components/organization/vendors/vendorListModel").VendorPage} */
+    const data = { items: matches.slice(offset, offset + limit), total: matches.length, limit, offset };
+    json(response, 200, { success: true, data });
     return true;
   }
 

@@ -8,6 +8,7 @@
 // /__e2e/reset puts it back.
 
 const LEVELS = ["calm", "near", "full", "past_due"];
+/** @type {{ mode: string, level: string, checkouts: unknown[] }} */
 const state = { mode: "subscribed", level: "calm", checkouts: [] };
 
 export const resetBillingSummary = () => {
@@ -46,6 +47,7 @@ const PLANS = [
   { key: "pro", name: "Pro", limits: { proposals: null, aiCredits: 2000, seats: 20, teams: null }, prices: { month: 9900, year: 99000 } },
 ];
 
+/** @param {boolean} owner @returns {import("../../lib/billing/billing").BillingSummary} */
 const summary = (owner) => {
   const subscribed = state.mode === "subscribed";
   // near: proposals at 80%; full: AI credits used up; past_due: the last payment failed.

@@ -21,7 +21,7 @@ export const BACKEND_REFRESH_HANDOFF = "backendRefreshHandoff";
 // Carries the same signed command as a refresh, so only server code can send it.
 export const ORGANIZATION_BLOCKED_COMMAND = "organizationBlockedCommand";
 
-const defaultFetcher: typeof fetch = (...args) => globalThis.fetch(...args);
+const defaultFetcher: typeof fetch = (...args: Parameters<typeof fetch>) => globalThis.fetch(...args);
 
 export const authBffHeaders = () => {
   const sharedSecret = process.env.BFF_SHARED_SECRET?.trim();

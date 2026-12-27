@@ -50,6 +50,12 @@ const actorOf = (request) => {
   }
 };
 
+/**
+ * @param {string} title
+ * @param {import("../../components/organization/templates/templateModel").TemplateScope} scope
+ * @param {string} ownerUserId
+ * @param {{ published?: boolean, archived?: boolean, layout?: import("../../components/organization/templates/templateModel").RfpTemplate["presentationLayout"], description?: string, eventName?: string }} [options]
+ */
 const seed = (title, scope, ownerUserId, { published = false, archived = false, layout = null, description = "", eventName = "" } = {}) => ({
   id: crypto.randomBytes(12).toString("hex"), ownerUserId, scope, title, description, presentationLayout: layout,
   publishedAt: published ? stamp() : null, publishedBy: published ? ownerUserId : null,
@@ -78,6 +84,7 @@ reset();
 const canSee = (actor, template) =>
   template.scope === "personal" ? template.ownerUserId === actor.userId : actor.canManage || (template.publishedAt !== null && !template.archived);
 const canChange = (actor, template) => (template.scope === "personal" ? template.ownerUserId === actor.userId : actor.canManage);
+/** @returns {import("../../components/organization/templates/templateModel").RfpTemplate} */
 const summaryOf = (actor, template) => ({
   ...template,
   published: template.scope === "organization" && template.publishedAt !== null,

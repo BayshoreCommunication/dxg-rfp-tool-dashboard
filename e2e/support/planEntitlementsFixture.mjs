@@ -10,6 +10,7 @@
 import { dashboardVendorResponseTotals } from "./roleDashboardFixture.mjs";
 
 const FREE_TRIAL_LIMIT = 2;
+/** @type {{ plan: string, created: number, lockedRequests: string[] }} */
 const state = { plan: "full_access", created: 0, lockedRequests: [] };
 
 // One RFP from roleDashboardFixture.mjs ("Annual Sales Kickoff", three responses).
@@ -36,6 +37,8 @@ const readJson = async (request) => {
 
 const isFree = () => state.plan === "free_trial";
 
+/** The API says `proposals` where the dashboard's type says `rfps`.
+ * @returns {Omit<import("../../lib/entitlements/entitlements").Entitlements, "rfps"> & { proposals: import("../../lib/entitlements/entitlements").Entitlements["rfps"] }} */
 const entitlements = () => {
   const limit = isFree() ? FREE_TRIAL_LIMIT : null;
   return {

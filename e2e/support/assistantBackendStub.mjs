@@ -13,7 +13,9 @@ import { handleSettings, resetSettings } from './settingsFixture.mjs';
 import { handleOrganizationBlocked, resetOrganizationBlocked } from './organizationBlockedFixture.mjs';
 
 const port = Number(process.env.ASSISTANT_E2E_BACKEND_PORT || 8011);
+/** @type {Map<string, import("../../lib/aiAssistant/types").AssistantThread>} */
 const threads = new Map();
+/** @type {Map<string, import("../../lib/aiAssistant/types").AssistantMessage[]>} */
 const messages = new Map();
 const messageRequests = [];
 const proposals = new Map();
@@ -44,6 +46,7 @@ const readJson = async (request) => {
   }
 };
 
+/** @returns {import("../../lib/aiAssistant/types").AssistantThreadDetail} */
 const threadDetail = (thread) => ({
   thread,
   messages: messages.get(thread.id) || [],
@@ -66,6 +69,7 @@ const streamAssistantResponse = async (request, response, thread) => {
       : "How do I use RFPilot?";
   const stamp = now();
   const existing = messages.get(thread.id) || [];
+  /** @type {import("../../lib/aiAssistant/types").AssistantMessage} */
   const userMessage = {
     id: crypto.randomUUID(),
     threadId: thread.id,
@@ -88,6 +92,7 @@ const streamAssistantResponse = async (request, response, thread) => {
   const assistantContent = fieldHelp
     ? "**Event Overview: Event Name**\n\nEnter the clear, public-facing name people will recognize. Example: `2027 Sales Kickoff`."
     : "Open [Proposals](/proposals) to create or review proposals. Publication and sending remain explicit actions that you control.";
+  /** @type {import("../../lib/aiAssistant/types").AssistantMessage} */
   const assistantMessage = {
     id: assistantMessageId,
     threadId: thread.id,
@@ -335,6 +340,7 @@ const server = http.createServer(async (request, response) => {
   ) {
     const body = await readJson(request);
     const stamp = now();
+    /** @type {import("../../lib/aiAssistant/types").AssistantThread} */
     const thread = {
       id: crypto.randomUUID(),
       title:
@@ -344,6 +350,9 @@ const server = http.createServer(async (request, response) => {
       status: "active",
       messageCount: 0,
       lastMessageAt: null,
+      deletedAt: null,
+      purgeAfter: null,
+      recoverable: true,
       createdAt: stamp,
       updatedAt: stamp,
     };
@@ -370,6 +379,7 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     if (request.method === "PATCH" && !pathname.endsWith("/messages")) {
+      /** @type {import("../../lib/aiAssistant/types").AssistantThread} */
       const archived = { ...thread, status: "archived", updatedAt: now() };
       threads.set(thread.id, archived);
       json(response, 200, { data: archived });

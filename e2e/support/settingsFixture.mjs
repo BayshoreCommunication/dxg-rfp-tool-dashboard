@@ -37,6 +37,7 @@ const northwind = () => ({
   },
 });
 
+/** @type {{ settings: ReturnType<typeof northwind> | null, saved: unknown[], uploads: Array<{ filename: string, type: string, size: number }>, logos: Array<{ filename: string, type: string, data: Buffer }> }} */
 const state = { settings: null, saved: [], uploads: [], logos: [] };
 
 export const resetSettings = () => {
@@ -90,6 +91,7 @@ export async function handleSettings(request, response, url) {
 
   if (pathname === "/__e2e/settings") {
     if (method === "POST") {
+      /** @type {{ seed?: string }} */
       let body = {};
       try {
         body = JSON.parse((await readBody(request)) || "{}");
