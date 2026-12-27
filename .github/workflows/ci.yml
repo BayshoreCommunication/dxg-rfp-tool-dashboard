@@ -35,3 +35,47 @@ jobs:
 
       - name: Run quality gate
         run: npm run ci
+
+  e2e:
+    # The Playwright specs drive the real dashboard against the synthetic backend in
+    # e2e/support/assistantBackendStub.mjs, at desktop and phone size. Without this job they
+    # only ran when someone remembered to, and drifted from the UI (see 0f0e6b6).
+    name: Browser tests (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: main
+            config: playwright.config.ts
+          - suite: onboarding
+            config: playwright.onboarding.config.ts
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright
+        run: npx playwright test --config=${{ matrix.config }}
+
+      - name: Keep the report, traces and screenshots of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-${{ matrix.suite }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
